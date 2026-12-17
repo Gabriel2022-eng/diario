@@ -21,7 +21,7 @@ e = lambda s: html.escape(str(s or ""), quote=True)
 def cargar():
     items, fuentes, faltan = [], [], []
     for p in sorted(glob.glob(os.path.join(BASE, "datos", "*.json"))):
-        if os.path.basename(p) == "fuentes.json":
+        if os.path.basename(p) in ("fuentes.json", "tendencias.json"):
             continue
         try:
             d = json.load(open(p, encoding="utf-8"))
@@ -139,6 +139,24 @@ def dolar():
     return f'<div class="cinta" id="cinta"><b>Dólar</b><div class="cv"><div class="ct" id="ct">{items}{items}</div></div></div>'
 
 
+def tendencias():
+    """Columna de tendencias de X (datos/tendencias.json, generado por diario.py). Sin datos, no se muestra."""
+    try:
+        filas = json.load(open(os.path.join(BASE, "datos", "tendencias.json"), encoding="utf-8"))
+    except Exception:
+        return ""
+    if not filas:
+        return ""
+    lis = ""
+    for i, f in enumerate(filas):
+        razon = f.get("razon", "")
+        razon = "" if (not razon or razon.lower().startswith("sin contexto")) else razon
+        lis += (f'<li><span class="num">{i + 1}</span><div><b><a href="https://x.com/search?q={urllib.parse.quote(f["nombre"])}" target="_blank" rel="noopener">{e(f["nombre"])}</a></b>'
+                f'{("<small>" + e(f["vol"]) + " posts</small>") if f.get("vol") else ""}'
+                f'{f"<em>{e(razon)}</em>" if razon else "<em class=sc>Sin contexto confirmado</em>"}</div></li>')
+    return f'<aside class="rank tw"><h2>Tendencias en X · Argentina</h2><ol>{lis}</ol><p class="fuente">Vía getdaytrends.com · el motivo se explica con titulares recientes</p></aside>'
+
+
 def hace(iso):
     try:
         t = datetime.datetime.fromisoformat(iso)
@@ -249,10 +267,10 @@ def main():
     if portada:
         top = (f'<section class="top"><div class="lead">{tarjeta(portada[0], "grande")}</div>'
                f'<div class="dos">{"".join(tarjeta(n) for n in portada[1:])}</div>'
-               f'<aside class="rank"><h2>Lo más cubierto</h2><ol>'
+               f'<div class="lat"><aside class="rank"><h2>Lo más cubierto</h2><ol>'
                + "".join(f'<li id="n-{nid(n)}"><span class="num">{i + 1}</span><div><b><a href="#n-{nid(n)}">{e(n["titulo"])}</a></b><small>{n["pop"]} medios {tiempo(n)}</small>{articulo(n)}</div></li>'
                          for i, n in enumerate(mas_cubiertas))
-               + "</ol></aside></section>")
+               + "</ol></aside>" + tendencias() + "</div></section>")
     secs, nav = [], []
     for clave, nombre, color in SECC:
         its = [n for n in orden if n["ambito"] == clave and id(n) not in usados]
@@ -360,8 +378,9 @@ nav a:hover{border-color:var(--a);color:var(--a)}nav a i{font-style:normal;color
 @keyframes balanceo{50%{transform:rotate(4deg)}}
 .gotas{position:absolute;inset:0;overflow:hidden;pointer-events:none}.gotas i{position:absolute;top:-16px;width:2px;height:14px;border-radius:2px;background:linear-gradient(transparent,rgba(130,180,255,.8));animation:cae .9s linear infinite}
 @keyframes cae{to{transform:translateY(var(--hh,200px))}}
+.lat{display:flex;flex-direction:column;gap:22px}.rank.tw{border-top-color:#1d9bf0}.rank.tw .num{background:#1d9bf0;color:#fff}.rank.tw li{cursor:default}.rank.tw em{display:block;font-style:normal;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.35}.rank.tw em.sc{opacity:.6}.rank .fuente{margin:8px 0 0;font-size:11px;color:var(--mu)}.rank.tw a{color:inherit;text-decoration:none}.rank.tw a:hover{text-decoration:underline}
 .x{position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:26px;cursor:pointer;z-index:2}
-@media(max-width:1060px){.top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.rank{grid-column:1/-1}}
+@media(max-width:1060px){.top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.lat{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
 @media(max-width:720px){.herr input{width:110px}.top{grid-template-columns:minmax(0,1fr)}.grid .c:first-child:not(.sinimg){grid-column:auto}.cab input{width:100%}.w{padding:0 14px}}
 </style><script>try{var tm=localStorage.getItem('tema');if(tm)document.documentElement.dataset.tema=tm}catch(x){}</script></head><body><div class="w">
 {{CINTA}}

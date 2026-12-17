@@ -44,7 +44,7 @@ FUENTES = [
 # secciones temáticas: se arman filtrando por palabras clave el conjunto de todos los medios
 TEMAS = {
     "caminos_rurales": re.compile(r"camino[s]? rural|red vial rural|caminos? de tierra|consorcio[s]? caminero|vialidad rural|calles de tierra|caminos? vecinal", re.I),
-    "ingenieria": re.compile(r"ingenier|obra p[uú]blica|hidr[aá]ulic|infraestructura|puente|autopista|ruta nacional|ruta provincial|vialidad|licitaci[oó]n|dique|acueducto|cloaca|represa|viaducto", re.I),
+    "ingenieria": re.compile(r"ingenier|obra p[uú]blica|hidr[aá]ulic|infraestructura|puente|autopista|ruta nacional|ruta provincial|vialidad (nacional|provincial)|obras? viales?|licitaci[oó]n|dique|acueducto|cloaca|represa|viaducto", re.I),
     "movilidad": re.compile(r"transporte p[uú]blico|colectivo|movilidad|tr[aá]nsito|tren|subte|sube|boleto|ferrocarril|bondi|bici|ciclov[ií]a|aeroparque|aeroline|aviaci[oó]n", re.I),
 }
 LOCAL = {"olavarria": re.compile(r"olavarr", re.I), "mar_del_plata": re.compile(r"mar del plata|marplatens|pueyrredon|bat[aá]n|aldosivi", re.I)}
@@ -140,7 +140,7 @@ def recolectar():
         buckets[amb] = [n for n in pool if n["local"] == amb][:40]
         estado["Local " + amb] = len(buckets[amb])
     for amb, rx in TEMAS.items():
-        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"])), key=lambda n: -n["puntaje"])[:30]
+        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"]) and not NO_TEMA.search(n["titulo"] + " " + n["desc"])), key=lambda n: -n["puntaje"])[:30]
         buckets[amb] = cand
         estado["Tema " + amb] = len(cand)
     log("recolectadas:", estado)
@@ -210,6 +210,9 @@ def depurar_grupo(notas):
     return [notas[j] for _, j in keep][:6]
 
 
+NO_TEMA = re.compile(r"causa vialidad|cristina|kirchner|condena|procesad|imputad", re.I)
+
+
 def agrupar(nombre, cands):
     """Nemotron agrupa por hecho, descarta lo no argentino y clasifica. Devuelve lista de temas."""
     tema = nombre != "general"
@@ -230,8 +233,10 @@ def agrupar(nombre, cands):
         usados.update(ids)
         ids = [cands.index(n) for n in depurar_grupo([cands[i] for i in ids])]
         amb = nombre if tema else g.get("ambito")
-        out.append({"notas": [cands[i] for i in ids], "categoria": g.get("categoria") if g.get("categoria") in CATEGORIAS else "otra",
-                    "ambito": amb if amb in AMBITOS else "nacional"})
+        cat = g.get("categoria") if g.get("categoria") in CATEGORIAS else "otra"
+        if tema and cat in ("policiales", "deportes", "espectaculos"):  # esas notas no son de ingeniería, caminos ni movilidad
+            continue
+        out.append({"notas": [cands[i] for i in ids], "categoria": cat, "ambito": amb if amb in AMBITOS else "nacional"})
     if not out:
         raise RuntimeError("sin temas")
     return out
@@ -320,6 +325,45 @@ def control_editorial(temas):
     return [t for i, t in enumerate(temas) if i not in quitar]
 
 
+def tendencias_x():
+    """Tendencias de X en Argentina (getdaytrends.com) con una explicación basada solo en titulares recientes."""
+    t = get("https://getdaytrends.com/argentina/")
+    lista, vistos = [], set()
+    for m in re.finditer(r'class="pos">\d+</th><td class="main"><a [^>]*href="[^"]+"[^>]*>(.*?)</a>((?:(?!class="pos").)*)', t, re.S):
+        nombre = limpiar(m.group(1))
+        if nombre.lower() in vistos:
+            continue
+        vistos.add(nombre.lower())
+        v = re.search(r"([\d.,]+\s?[KMB]?)\s*tweets", m.group(2))
+        lista.append({"nombre": nombre, "vol": v.group(1).strip() if v else ""})
+        if len(lista) == 12:
+            break
+
+    def titulares(tr):
+        q = tr["nombre"].lstrip("#")
+        q = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", q)  # #QuieroLaPrimeraVuelta -> Quiero La Primera Vuelta
+        url = "https://news.google.com/rss/search?hl=es-419&gl=AR&ceid=AR:es-419&q=" + urllib.parse.quote(f'"{q}" when:2d')
+        try:
+            r = ET.fromstring(get(url).encode("utf-8"))
+            return [re.sub(r"\s+-\s+[^-]+$", "", limpiar(i.findtext("title") or "")) for i in list(r.iter("item"))[:4]]
+        except Exception:
+            return []
+
+    with ThreadPoolExecutor(6) as ex:
+        for tr, tit in zip(lista, ex.map(titulares, lista)):
+            tr["titulares"] = tit
+    lineas = "\n".join(f'{i}|{tr["nombre"]}|' + (" ; ".join(tr["titulares"]) or "(sin titulares)") for i, tr in enumerate(lista))
+    prompt = ("Para cada tendencia de X en Argentina (formato indice|tendencia|titulares recientes) escribí en UNA frase corta por qué es tendencia, usando SOLO lo que dicen los titulares. "
+              "Solo explicá si algún titular menciona explícitamente la tendencia (la persona, el hashtag o el tema); si no, o si no hay titulares, respondé exactamente 'Sin contexto confirmado'. No relaciones por parecido ni inventes. "
+              'Respondé únicamente un array JSON: [{"i":0,"razon":"..."}]\n\n' + lineas)
+    try:
+        for r in json_de(nemotron(prompt, 3000)):
+            lista[int(r["i"])]["razon"] = limpiar(r.get("razon", ""))
+    except Exception as ex:
+        log("Tendencias sin explicación:", str(ex)[:100])
+    return [{"nombre": tr["nombre"], "vol": tr["vol"], "razon": tr.get("razon", "")} for tr in lista]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sin-nemotron", action="store_true")
@@ -400,6 +444,10 @@ def main():
         os.remove(p)
     os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
     json.dump(textos, open(os.path.join(BASE, "datos", "fuentes.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    try:
+        json.dump(tendencias_x(), open(os.path.join(BASE, "datos", "tendencias.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    except Exception as ex:
+        log("Tendencias de X omitidas:", str(ex)[:100])
     json.dump({"fuente": "Diario", "fecha": datetime.date.today().isoformat(), "noticias": noticias},
               open(os.path.join(BASE, "datos", "diario.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     r = subprocess.run([sys.executable, os.path.join(BASE, "generar.py")], capture_output=True, text=True, encoding="utf-8")
