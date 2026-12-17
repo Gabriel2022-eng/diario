@@ -53,7 +53,9 @@ TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plat
 CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 8, "ingenieria": 8, "movilidad": 8}
 AMBITOS = tuple(CUPO)
 CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
-EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|europa|america|asia)/", re.I)
+EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|estados-unidos|europa|america|america-latina|asia|africa|oceania|"
+                      r"colombia|espana|mexico|el-salvador|chile|peru|brasil|venezuela|bolivia|paraguay|ecuador|cuba|panama|costa-rica|guatemala|honduras|nicaragua|"
+                      r"republica-dominicana|puerto-rico|francia|italia|alemania|reino-unido|portugal|china|japon|rusia|ucrania|israel|medio-oriente|india)/", re.I)
 log = lambda *a: print(*a, file=sys.stderr)
 
 
@@ -182,6 +184,32 @@ def con_reintento(fn, veces=2):
     return None
 
 
+PALABRAS_VACIAS = set("""para como pero esta este esto sobre entre desde hasta tras cuando donde segun tambien mas muy sus
+los las una uno unos unas del con por que quien ante bajo cada fueron seran habia hacer tiene tienen estan estos estas otros otras
+despues antes ahora hoy ayer mientras durante contra puede pueden luego todo todos toda todas nuevo nueva nuevos nuevas
+gobierno presidente argentina argentino argentinos nacional ministro ministerio semana millones tras segun comercial acuerdo medidas proyecto situacion ciudad provincia sociedad empresa empresas""".split())
+
+
+def claves(n):
+    import unicodedata
+    t = unicodedata.normalize("NFD", (n["titulo"] + " " + n["desc"][:150]).lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return {w for w in re.findall(r"[a-z0-9]{5,}", t) if w not in PALABRAS_VACIAS}
+
+
+def depurar_grupo(notas):
+    """Deja solo las notas que cuentan el mismo hecho: comparten al menos 2 palabras significativas (o 1 larga) con la nota central."""
+    if len(notas) < 2:
+        return notas
+    K = [claves(n) for n in notas]
+    puntos = [sum(len(K[i] & K[j]) for j in range(len(K)) if j != i) for i in range(len(K))]
+    c = max(range(len(K)), key=lambda i: puntos[i])
+    keep = [(len(K[j] & K[c]) if j != c else 99, j) for j in range(len(K))
+            if j == c or len(K[j] & K[c]) >= 2 or any(len(w) >= 8 for w in K[j] & K[c])]
+    keep.sort(key=lambda x: -x[0])
+    return [notas[j] for _, j in keep][:6]
+
+
 def agrupar(nombre, cands):
     """Nemotron agrupa por hecho, descarta lo no argentino y clasifica. Devuelve lista de temas."""
     tema = nombre != "general"
@@ -190,7 +218,7 @@ def agrupar(nombre, cands):
              "Para cada tema indicá ambito: olavarria si trata de Olavarría, mar_del_plata si trata de Mar del Plata/Gral. Pueyrredon, "
              "nacional para el resto (por el contenido, no por el medio). ")
     prompt = ("Sos editor de un diario argentino. Recibís notas en formato indice|medio|titulo|extracto. Agrupá las que cuentan el MISMO hecho "
-              "(aunque las firmen medios distintos). SOLO Argentina: hechos ocurridos en el país o que lo involucren directamente; descartá lo demás, "
+              "(aunque las firmen medios distintos). Un tema agrupa SOLO notas del mismo hecho concreto (mismo suceso, anuncio o declaración): nunca uses un grupo como categoría, como lista de descartadas ni para juntar temas parecidos; una nota sin par va sola o no se incluye. SOLO Argentina: hechos ocurridos en el país o que lo involucren directamente; descartá lo demás, "
               "y también avisos, horóscopo, recetas y relleno. " + regla +
               f"Devolvé como máximo {CUPO.get(nombre, 24) + 6} temas, priorizando los que cubren más medios. Respondé únicamente un array JSON: "
               '[{"ids":[0,5],"categoria":"politica|economia|sociedad|policiales|deportes|espectaculos|otra","ambito":"..."}]\n\n' + lineas)
@@ -200,6 +228,7 @@ def agrupar(nombre, cands):
         if not ids:
             continue
         usados.update(ids)
+        ids = [cands.index(n) for n in depurar_grupo([cands[i] for i in ids])]
         amb = nombre if tema else g.get("ambito")
         out.append({"notas": [cands[i] for i in ids], "categoria": g.get("categoria") if g.get("categoria") in CATEGORIAS else "otra",
                     "ambito": amb if amb in AMBITOS else "nacional"})
@@ -236,16 +265,18 @@ def redactar(tema):
         cuerpo = n.get("texto") or n["desc"] or "(sin texto disponible)"
         bloques.append(f'[{k}] {n["fuente"]} — {n["titulo"]}\n{cuerpo}')
     prompt = ("Sos redactor de un diario argentino. Con las fuentes siguientes escribí UNA nota propia, en español rioplatense neutro y con palabras tuyas "
-              "(no copies frases; parafraseá). Combiná los datos de todas las fuentes para que sea lo más detallada posible; si difieren en un dato, "
+              "(no copies frases; parafraseá). Si alguna fuente trata de OTRO hecho distinto, ignorala. Combiná los datos de las fuentes que sí cuentan el mismo hecho para que sea lo más detallada posible; si difieren en un dato, "
               "marcalo. Usá SOLO información presente en las fuentes: no inventes cifras, nombres ni declaraciones. Si hay poco texto, escribí menos. "
               'Respondé únicamente un objeto JSON: {"titulo":"título propio, distinto a los de las fuentes","bajada":"1-2 frases",'
-              '"parrafos":["...","..."],"contraste":"diferencias entre fuentes o cadena vacía"}\n\n' + "\n\n".join(bloques))
+              '"parrafos":["...","..."],"contraste":"diferencias entre fuentes o cadena vacía","fuentes_usadas":[1,2]}\n\n' + "\n\n".join(bloques))
     r = con_reintento(lambda: json_de(nemotron(prompt, 3500), "{"))
     if not r or not r.get("parrafos"):
         n = notas[0]
         return {"titulo": n["titulo"], "bajada": (n["desc"] or n["titulo"])[:240], "parrafos": [], "contraste": ""}
+    usadas = [int(x) - 1 for x in r.get("fuentes_usadas", []) if str(x).isdigit() and 1 <= int(x) <= len(notas)]
     return {"titulo": limpiar(r.get("titulo", "")) or notas[0]["titulo"], "bajada": limpiar(r.get("bajada", "")),
-            "parrafos": [limpiar(p) for p in r["parrafos"] if limpiar(p)], "contraste": limpiar(r.get("contraste", ""))}
+            "parrafos": [limpiar(p) for p in r["parrafos"] if limpiar(p)], "contraste": limpiar(r.get("contraste", "")),
+            "usadas": usadas or [0]}
 
 
 def revisor(prompt):
@@ -332,6 +363,10 @@ def main():
         with ThreadPoolExecutor(6) as ex:
             for t, r in zip(elegidos, ex.map(redactar, elegidos)):
                 t.update(r)
+                if r.get("usadas"):  # solo quedan las fuentes que cuentan el mismo hecho
+                    t["notas"] = [t["notas"][i] for i in r["usadas"] if i < len(t["notas"])] or t["notas"][:1]
+                    t["medios"] = sorted({n["fuente"] for n in t["notas"]})
+                    t["pop"] = len(t["medios"])
     if not a.sin_haiku:
         elegidos = control_editorial(elegidos)
 
