@@ -257,9 +257,15 @@ def texto_nota(n):
         return ""
 
 
+SIN_DATOS = re.compile(r"sin informaci[oó]n|informaci[oó]n suficiente|no contiene|no se puede redactar|no es posible redactar|datos period[ií]sticos|"
+                       r"no hay (suficiente )?informaci[oó]n|fuente (disponible|proporcionada|consultada|provista)|seg[uú]n la fuente|texto (disponible|proporcionado)", re.I)
+
+
 def redactar(tema):
     """Una nota propia que combina todas las fuentes del tema."""
     notas = tema["notas"][:4]
+    if sum(len(n.get("texto") or n["desc"]) for n in notas) < 80:  # sin material no se inventa una nota
+        return {"descartar": True}
     bloques = []
     for k, n in enumerate(notas, 1):
         cuerpo = n.get("texto") or n["desc"] or "(sin texto disponible)"
@@ -272,7 +278,11 @@ def redactar(tema):
     r = con_reintento(lambda: json_de(nemotron(prompt, 3500), "{"))
     if not r or not r.get("parrafos"):
         n = notas[0]
-        return {"titulo": n["titulo"], "bajada": (n["desc"] or n["titulo"])[:240], "parrafos": [], "contraste": ""}
+        if not n["desc"]:
+            return {"descartar": True}
+        return {"titulo": n["titulo"], "bajada": n["desc"][:240], "parrafos": [], "contraste": ""}
+    if SIN_DATOS.search(" ".join([str(r.get("titulo", "")), str(r.get("bajada", "")), " ".join(map(str, r.get("parrafos", [])))])):
+        return {"descartar": True}  # la IA avisó que no tenía datos: no se publica
     usadas = [int(x) - 1 for x in r.get("fuentes_usadas", []) if str(x).isdigit() and 1 <= int(x) <= len(notas)]
     return {"titulo": limpiar(r.get("titulo", "")) or notas[0]["titulo"], "bajada": limpiar(r.get("bajada", "")),
             "parrafos": [limpiar(p) for p in r["parrafos"] if limpiar(p)], "contraste": limpiar(r.get("contraste", "")),
@@ -363,10 +373,14 @@ def main():
         with ThreadPoolExecutor(6) as ex:
             for t, r in zip(elegidos, ex.map(redactar, elegidos)):
                 t.update(r)
+                if r.get("descartar"):
+                    continue
                 if r.get("usadas"):  # solo quedan las fuentes que cuentan el mismo hecho
                     t["notas"] = [t["notas"][i] for i in r["usadas"] if i < len(t["notas"])] or t["notas"][:1]
                     t["medios"] = sorted({n["fuente"] for n in t["notas"]})
                     t["pop"] = len(t["medios"])
+    elegidos = [t for t in elegidos if not t.get("descartar")]
+    log(f"notas redactadas: {len(elegidos)}")
     if not a.sin_haiku:
         elegidos = control_editorial(elegidos)
 
