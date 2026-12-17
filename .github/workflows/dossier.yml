@@ -5,6 +5,11 @@ on:
     # Argentina es UTC-3: 07, 09, 11, 13, 15, 17 y 19 hs
     - cron: "0 10,12,14,16,18,20,22 * * *"
   workflow_dispatch:
+    inputs:
+      auditar:
+        description: "Correr también la auditoría de Haiku"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -47,6 +52,26 @@ jobs:
       - name: Publicar en GitHub Pages
         id: despliegue
         uses: actions/deploy-pages@v4
+
+      # Auditoría diaria de Haiku: solo a las 11:00 de Argentina (14:00 UTC) o a pedido. Solo lee y reporta.
+      - name: Decidir si toca auditar
+        id: aud
+        run: |
+          if [ "$(date -u +%H)" = "14" ] || [ "${{ github.event.inputs.auditar }}" = "true" ]; then echo "si=true" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.aud.outputs.si == 'true'
+        with:
+          node-version: "20"
+
+      - name: Auditoría con Haiku
+        if: steps.aud.outputs.si == 'true'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          python auditoria.py
 
       # En repositorios públicos, GitHub desactiva las corridas programadas tras 60 días sin actividad.
       # Un commit mínimo el día 1 de cada mes lo evita.

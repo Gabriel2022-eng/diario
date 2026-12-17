@@ -21,6 +21,8 @@ e = lambda s: html.escape(str(s or ""), quote=True)
 def cargar():
     items, fuentes, faltan = [], [], []
     for p in sorted(glob.glob(os.path.join(BASE, "datos", "*.json"))):
+        if os.path.basename(p) == "fuentes.json":
+            continue
         try:
             d = json.load(open(p, encoding="utf-8"))
         except Exception as ex:

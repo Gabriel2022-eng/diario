@@ -343,9 +343,14 @@ def main():
         noticias.append({"titulo": t["titulo"], "resumen": t["bajada"], "parrafos": t["parrafos"], "contraste": t["contraste"],
                          "url": principal["url"], "categoria": t["categoria"], "ambito": t["ambito"], "medio": ", ".join(t["medios"]),
                          "pop": t["pop"], "fecha": max(n["fecha"] for n in notas).isoformat(), "fuentes": [{"medio": n["fuente"], "url": n["url"]} for n in notas]})
+    textos = {}
+    for t in elegidos:
+        n0 = t["notas"][0]
+        textos[n0["url"]] = " || ".join((n.get("texto") or n["desc"])[:500] for n in t["notas"][:3])
     for p in glob.glob(os.path.join(BASE, "datos", "*.json")):
         os.remove(p)
     os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
+    json.dump(textos, open(os.path.join(BASE, "datos", "fuentes.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({"fuente": "Diario", "fecha": datetime.date.today().isoformat(), "noticias": noticias},
               open(os.path.join(BASE, "datos", "diario.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     r = subprocess.run([sys.executable, os.path.join(BASE, "generar.py")], capture_output=True, text=True, encoding="utf-8")
