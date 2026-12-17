@@ -1,0 +1,62 @@
+name: Dossier
+
+on:
+  schedule:
+    # Argentina es UTC-3: 07, 09, 11, 13, 15, 17 y 19 hs
+    - cron: "0 10,12,14,16,18,20,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dossier
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependencias
+        run: pip install cryptography pillow
+
+      - name: Buscar, redactar y cifrar
+        env:
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          DIARIO_CLAVE: ${{ secrets.DIARIO_CLAVE }}
+        run: python diario.py
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Publicar en GitHub Pages
+        id: despliegue
+        uses: actions/deploy-pages@v4
+
+      # En repositorios públicos, GitHub desactiva las corridas programadas tras 60 días sin actividad.
+      # Un commit mínimo el día 1 de cada mes lo evita.
+      - name: Mantener activo el repositorio
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d)" = "01" ] && [ "$(date -u +%H)" = "10" ]; then
+            git config user.name "dossier-bot"
+            git config user.email "dossier-bot@users.noreply.github.com"
+            date -u > .keepalive
+            git add .keepalive
+            git commit -m "Mantener activo" && git pull --rebase && git push
+          fi

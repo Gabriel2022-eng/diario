@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""Diario personal: busca, agrupa por tema, ordena por popularidad, re-redacta y deja listo el HTML.
+
+Flujo (todo local salvo las llamadas a modelos):
+  1. Recolecta RSS de los medios y de búsquedas temáticas (sin IA).
+  2. Nemotron 3 Ultra agrupa las notas que cuentan el mismo hecho, descarta lo que no es de Argentina y clasifica.
+  3. Popularidad = cantidad de medios que cubren el mismo tema; con ese orden (y perfil.json) se ordena cada sección.
+  4. Se descarga el texto de las fuentes de cada tema y Nemotron escribe una nota propia que las combina.
+  5. Nemotron hace el control editorial del lote redactado (corrige o descarta).
+  6. Se escribe datos/diario.json y se ejecuta generar.py. La publicación la hace la tarea programada de la app.
+
+Uso: python diario.py [--sin-nemotron] [--sin-control]
+"""
+import argparse, datetime, email.utils, glob, html, json, os, re, shutil, subprocess, sys, tempfile, time
+import urllib.error, urllib.parse, urllib.request
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
+NVIDIA = os.environ.get("NEMOTRON_BASE", "https://integrate.api.nvidia.com/v1").rstrip("/")
+MODELO = os.environ.get("NEMOTRON_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
+CLAUDE = os.path.expanduser(r"~\.local\bin\claude.exe")
+VENTANA_H = 36
+POR_FUENTE = 14  # candidatas por medio que entran al agrupamiento
+
+# clave, nombre, feeds, ámbito por defecto
+FUENTES = [
+    ("lanacion", "La Nación", ["https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml"], "nacional"),
+    ("infobae", "Infobae", ["https://www.infobae.com/arc/outboundfeeds/rss/"], "nacional"),
+    ("lacapitalmdp", "La Capital MdP", ["https://www.lacapitalmdp.com/feed/"], "mar_del_plata"),
+    ("0223", "0223", ["https://www.0223.com.ar/rss"], "mar_del_plata"),
+    ("informe", "Informe", ["https://www.infoeme.com/feed"], "olavarria"),
+    ("enlinea", "En Línea Noticias", ["https://www.enlineanoticias.com.ar/feed/"], "olavarria"),
+    ("tn", "TN", ["https://tn.com.ar/arc/outboundfeeds/rss/?outputType=xml"], "nacional"),
+    ("perfil", "Perfil", ["https://www.perfil.com/feed"], "nacional"),
+    ("ambito", "Ámbito", ["https://www.ambito.com/rss/pages/home.xml"], "nacional"),
+    ("cronista", "El Cronista", ["https://www.cronista.com/files/rss/economia-politica.xml"], "nacional"),
+    ("eldia", "El Día", ["https://www.eldia.com/.rss"], "nacional"),
+    ("infocampo", "Infocampo", ["https://www.infocampo.com.ar/feed/"], "nacional"),
+    ("lanacion_eco", "La Nación", ["https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/economia/?outputType=xml"], "nacional"),
+    ("infobae_eco", "Infobae", ["https://www.infobae.com/arc/outboundfeeds/rss/category/economia/"], "nacional"),
+]
+# secciones temáticas: se arman filtrando por palabras clave el conjunto de todos los medios
+TEMAS = {
+    "caminos_rurales": re.compile(r"camino[s]? rural|red vial rural|caminos? de tierra|consorcio[s]? caminero|vialidad rural|calles de tierra|caminos? vecinal", re.I),
+    "ingenieria": re.compile(r"ingenier|obra p[uú]blica|hidr[aá]ulic|infraestructura|puente|autopista|ruta nacional|ruta provincial|vialidad|licitaci[oó]n|dique|acueducto|cloaca|represa|viaducto", re.I),
+    "movilidad": re.compile(r"transporte p[uú]blico|colectivo|movilidad|tr[aá]nsito|tren|subte|sube|boleto|ferrocarril|bondi|bici|ciclov[ií]a|aeroparque|aeroline|aviaci[oó]n", re.I),
+}
+LOCAL = {"olavarria": re.compile(r"olavarr", re.I), "mar_del_plata": re.compile(r"mar del plata|marplatens|pueyrredon|bat[aá]n|aldosivi", re.I)}
+TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plata y General Pueyrredon", "caminos_rurales": "caminos rurales y red vial rural", "ingenieria": "ingeniería, obras e infraestructura",
+             "movilidad": "transporte público, colectivos y movilidad urbana"}
+CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 8, "ingenieria": 8, "movilidad": 8}
+AMBITOS = tuple(CUPO)
+CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
+EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|europa|america|asia)/", re.I)
+log = lambda *a: print(*a, file=sys.stderr)
+
+
+def get(url, timeout=20, limite=None):
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout)
+    return (r.read(limite) if limite else r.read()).decode("utf-8", "ignore")
+
+
+def limpiar(s):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
+
+def leer_feed(urls, ambito_def):
+    for u in urls:
+        try:
+            raiz = ET.fromstring(get(u).encode("utf-8"))
+        except Exception as ex:
+            log(f"  {u[:60]} -> {str(ex)[:60]}")
+            continue
+        out = []
+        for it in raiz.iter("item"):
+            t = lambda tag: (it.findtext(tag) or "").strip()
+            try:
+                fecha = email.utils.parsedate_to_datetime(t("pubDate"))
+                if fecha.tzinfo is None:
+                    fecha = fecha.replace(tzinfo=datetime.timezone.utc)
+            except Exception:
+                fecha = datetime.datetime.now(datetime.timezone.utc)
+            medio = limpiar(it.findtext("source") or "")
+            titulo = limpiar(t("title"))
+            if medio and titulo.endswith(" - " + medio):
+                titulo = titulo[: -len(medio) - 3]
+            desc = limpiar(t("description") or it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or "")
+            out.append({"titulo": titulo, "url": t("link"), "desc": desc[:350], "fecha": fecha, "medio": medio, "ambito_def": ambito_def})
+        if out:
+            return out
+    return []
+
+
+def cargar_perfil():
+    try:
+        return json.load(open(os.path.join(BASE, "perfil.json"), encoding="utf-8"))
+    except Exception:
+        pass
+    try:  # en la nube el perfil viaja cifrado con la misma contraseña del diario
+        import base64
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+        d = json.load(open(os.path.join(BASE, "perfil.enc"), encoding="utf-8"))
+        k = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=base64.b64decode(d["s"]), iterations=d["i"]).derive(os.environ["DIARIO_CLAVE"].encode())
+        return json.loads(AESGCM(k).decrypt(base64.b64decode(d["n"]), base64.b64decode(d["c"]), None))
+    except Exception:
+        return {}
+
+
+def recolectar():
+    perfil = cargar_perfil()
+    ahora = datetime.datetime.now(datetime.timezone.utc)
+    pedidos = [(c, n, f, a) for c, n, f, a in FUENTES]
+    with ThreadPoolExecutor(12) as ex:
+        feeds = list(ex.map(lambda p: leer_feed(p[2], p[3]), pedidos))
+    buckets, estado, vistos = {"general": []}, {}, set()
+    pool = []
+    for (clave, nombre, _, amb), notas in zip(pedidos, feeds):
+        notas = [n for n in notas if n["titulo"] and n["url"] and n["url"] not in vistos
+                 and (ahora - n["fecha"]).total_seconds() < VENTANA_H * 3600 and not EXTERIOR.search(n["url"])]
+        for n in notas:
+            vistos.add(n["url"])
+            n["fuente"] = n["medio"] or nombre
+            h = max(0, (ahora - n["fecha"]).total_seconds() / 3600)
+            t = (n["titulo"] + " " + n["desc"]).lower()
+            n["puntaje"] = max(0, 1 - h / VENTANA_H) + sum(w for k, w in perfil.get("palabras", {}).items() if k.lower() in t)
+        notas.sort(key=lambda n: -n["puntaje"])
+        pool += notas
+        es_local = amb in LOCAL
+        for n in notas:
+            n["local"] = n["ambito_def"] if es_local else next((k for k, rx in LOCAL.items() if rx.search(n["titulo"] + " " + n["desc"])), None)
+        buckets["general"] += [n for n in notas if not n["local"]][:POR_FUENTE]
+        estado[nombre] = estado.get(nombre, 0) + min(POR_FUENTE, len(notas))
+    for amb, rx in LOCAL.items():
+        buckets[amb] = [n for n in pool if n["local"] == amb][:40]
+        estado["Local " + amb] = len(buckets[amb])
+    for amb, rx in TEMAS.items():
+        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"])), key=lambda n: -n["puntaje"])[:30]
+        buckets[amb] = cand
+        estado["Tema " + amb] = len(cand)
+    log("recolectadas:", estado)
+    return buckets, perfil
+
+
+def json_de(texto, forma="["):
+    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.S)
+    m = re.search(r"\[.*\]" if forma == "[" else r"\{.*\}", texto, re.S)
+    if not m:
+        raise ValueError("sin JSON")
+    return json.loads(m.group(0))
+
+
+def nemotron(prompt, max_tokens=4000, timeout=300):
+    key = os.environ.get("NVIDIA_API_KEY")
+    if not key:
+        raise RuntimeError("falta NVIDIA_API_KEY")
+    body = json.dumps({"model": MODELO, "max_tokens": max_tokens, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False},
+                       "messages": [{"role": "user", "content": prompt}]}).encode()
+    req = urllib.request.Request(NVIDIA + "/chat/completions", data=body,
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    for espera in (15, 40, 90, None):  # el plan gratuito limita las llamadas por minuto (HTTP 429)
+        try:
+            contenido = json.load(urllib.request.urlopen(req, timeout=timeout))["choices"][0]["message"].get("content")
+            if not contenido:
+                raise RuntimeError("Nemotron devolvió contenido vacío")
+            return contenido
+        except urllib.error.HTTPError as ex:
+            if ex.code not in (429, 502, 503) or espera is None:
+                raise
+            time.sleep(espera)
+
+
+def con_reintento(fn, veces=2):
+    for i in range(veces):
+        try:
+            return fn()
+        except Exception as ex:
+            log(f"  intento {i + 1}: {str(ex)[:80]}")
+    return None
+
+
+def agrupar(nombre, cands):
+    """Nemotron agrupa por hecho, descarta lo no argentino y clasifica. Devuelve lista de temas."""
+    tema = nombre != "general"
+    lineas = "\n".join(f'{i}|{n["fuente"]}|{n["titulo"]}|{n["desc"][:160]}' for i, n in enumerate(cands))
+    regla = (f"Esta sección es SOLO sobre {TEMA_DESC[nombre]}: descartá lo que no trate realmente de eso. " if tema else
+             "Para cada tema indicá ambito: olavarria si trata de Olavarría, mar_del_plata si trata de Mar del Plata/Gral. Pueyrredon, "
+             "nacional para el resto (por el contenido, no por el medio). ")
+    prompt = ("Sos editor de un diario argentino. Recibís notas en formato indice|medio|titulo|extracto. Agrupá las que cuentan el MISMO hecho "
+              "(aunque las firmen medios distintos). SOLO Argentina: hechos ocurridos en el país o que lo involucren directamente; descartá lo demás, "
+              "y también avisos, horóscopo, recetas y relleno. " + regla +
+              f"Devolvé como máximo {CUPO.get(nombre, 24) + 6} temas, priorizando los que cubren más medios. Respondé únicamente un array JSON: "
+              '[{"ids":[0,5],"categoria":"politica|economia|sociedad|policiales|deportes|espectaculos|otra","ambito":"..."}]\n\n' + lineas)
+    out, usados = [], set()
+    for g in json_de(nemotron(prompt, 6000)):
+        ids = [int(i) for i in g.get("ids", []) if str(i).lstrip("-").isdigit() and 0 <= int(i) < len(cands) and int(i) not in usados]
+        if not ids:
+            continue
+        usados.update(ids)
+        amb = nombre if tema else g.get("ambito")
+        out.append({"notas": [cands[i] for i in ids], "categoria": g.get("categoria") if g.get("categoria") in CATEGORIAS else "otra",
+                    "ambito": amb if amb in AMBITOS else "nacional"})
+    if not out:
+        raise RuntimeError("sin temas")
+    return out
+
+
+def agrupar_respaldo(nombre, cands):
+    """Sin Nemotron: cada nota es un tema; el ámbito sale de palabras clave."""
+    out = []
+    for n in cands:
+        t = f'{n["titulo"]} {n["desc"]}'.lower()
+        amb = nombre if nombre != "general" else ("olavarria" if "olavarr" in t else "mar_del_plata" if re.search(r"mar del plata|pueyrredon", t) else n["ambito_def"])
+        out.append({"notas": [n], "categoria": "otra", "ambito": amb})
+    return out
+
+
+def texto_nota(n):
+    """Texto de la nota original (párrafos), para que Nemotron la reescriba. Vacío si no se puede leer."""
+    try:
+        pagina = get(n["url"], timeout=15, limite=900000)
+        ps = [limpiar(p) for p in re.findall(r"<p[^>]*>(.*?)</p>", pagina, re.S | re.I)]
+        return " ".join(p for p in ps if len(p) > 70)[:2200]
+    except Exception:
+        return ""
+
+
+def redactar(tema):
+    """Una nota propia que combina todas las fuentes del tema."""
+    notas = tema["notas"][:4]
+    bloques = []
+    for k, n in enumerate(notas, 1):
+        cuerpo = n.get("texto") or n["desc"] or "(sin texto disponible)"
+        bloques.append(f'[{k}] {n["fuente"]} — {n["titulo"]}\n{cuerpo}')
+    prompt = ("Sos redactor de un diario argentino. Con las fuentes siguientes escribí UNA nota propia, en español rioplatense neutro y con palabras tuyas "
+              "(no copies frases; parafraseá). Combiná los datos de todas las fuentes para que sea lo más detallada posible; si difieren en un dato, "
+              "marcalo. Usá SOLO información presente en las fuentes: no inventes cifras, nombres ni declaraciones. Si hay poco texto, escribí menos. "
+              'Respondé únicamente un objeto JSON: {"titulo":"título propio, distinto a los de las fuentes","bajada":"1-2 frases",'
+              '"parrafos":["...","..."],"contraste":"diferencias entre fuentes o cadena vacía"}\n\n' + "\n\n".join(bloques))
+    r = con_reintento(lambda: json_de(nemotron(prompt, 3500), "{"))
+    if not r or not r.get("parrafos"):
+        n = notas[0]
+        return {"titulo": n["titulo"], "bajada": (n["desc"] or n["titulo"])[:240], "parrafos": [], "contraste": ""}
+    return {"titulo": limpiar(r.get("titulo", "")) or notas[0]["titulo"], "bajada": limpiar(r.get("bajada", "")),
+            "parrafos": [limpiar(p) for p in r["parrafos"] if limpiar(p)], "contraste": limpiar(r.get("contraste", ""))}
+
+
+def revisor(prompt):
+    """Control editorial con Nemotron (sin Claude ni claves de Anthropic)."""
+    return nemotron(prompt, 3000)
+
+
+def control_editorial(temas):
+    """El control revisa las notas redactadas contra el extracto de las fuentes: corrige la bajada o descarta."""
+    prompt = ("Sos el editor responsable. Revisá estas notas (indice|titulo propio|bajada|extracto de la fuente). Marcá SOLO las defectuosas: "
+              "que afirmen datos claramente ausentes de la fuente o copien textual; NO descartes por no poder verificar con un extracto corto. "
+              'Respondé únicamente un array JSON: corregir {"i":0,"bajada":"nueva"}, descartar {"i":0,"descartar":true}; todo bien: [].\n\n'
+              + "\n".join(f'{i}|{t["titulo"]}|{t["bajada"]}|{(t["notas"][0].get("texto") or t["notas"][0]["desc"])[:700]}' for i, t in enumerate(temas)))
+    try:
+        cambios = json_de(revisor(prompt))
+    except Exception as ex:
+        log("Control editorial omitido:", str(ex)[:120])
+        return temas
+    quitar = set()
+    for c in cambios:
+        i = int(c.get("i", -1))
+        if 0 <= i < len(temas):
+            if c.get("descartar"):
+                quitar.add(i)
+            elif c.get("bajada"):
+                temas[i]["bajada"] = limpiar(c["bajada"])
+    if len(quitar) > max(2, len(temas) // 5):  # un control que descarta de más no es confiable: solo se aplican las correcciones
+        log(f"El control pidió descartar {len(quitar)} de {len(temas)}; se ignoran los descartes")
+        quitar = set()
+    log(f"Control: {len(cambios)} observaciones, {len(quitar)} descartadas")
+    return [t for i, t in enumerate(temas) if i not in quitar]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--sin-nemotron", action="store_true")
+    ap.add_argument("--sin-control", "--sin-haiku", dest="sin_haiku", action="store_true")
+    a = ap.parse_args()
+    buckets, perfil = recolectar()
+    if not any(buckets.values()):
+        sys.exit("No se pudo recolectar ninguna nota; no se publica nada.")
+
+    # 2-3: agrupar por tema y ordenar por popularidad
+    def agr(item):
+        nombre, cands = item
+        if not cands:
+            return []
+        if a.sin_nemotron:
+            return agrupar_respaldo(nombre, cands)
+        r = con_reintento(lambda: agrupar(nombre, cands))
+        return r or agrupar_respaldo(nombre, cands)
+
+    with ThreadPoolExecutor(4) as ex:
+        temas = [t for r in ex.map(agr, buckets.items()) for t in r]
+    import collections
+    log("grupos por ámbito:", dict(collections.Counter(t["ambito"] for t in temas)))
+    for t in temas:
+        t["medios"] = sorted({n["fuente"] for n in t["notas"]})
+        t["pop"] = len(t["medios"])
+        t["score"] = max(n["puntaje"] for n in t["notas"]) + perfil.get("categorias", {}).get(t["categoria"], 0) + perfil.get("ambitos", {}).get(t["ambito"], 0)
+    usadas = set()
+    for t in sorted(temas, key=lambda t: t["ambito"] in TEMAS):  # primero las generales y locales
+        if t["ambito"] in TEMAS:
+            t["notas"] = [n for n in t["notas"] if n["url"] not in usadas]
+        elif t["pop"] >= 1:
+            usadas.update(n["url"] for n in t["notas"])
+    temas = [t for t in temas if t["notas"]]
+    elegidos = []
+    for amb in AMBITOS:
+        propios = sorted((t for t in temas if t["ambito"] == amb), key=lambda t: (-t["pop"], -t["score"]))
+        elegidos += propios[: CUPO[amb]]
+    log(f"temas: {len(temas)} agrupados, {len(elegidos)} elegidos; con 2+ medios: {sum(t['pop'] > 1 for t in elegidos)}")
+
+    # 4: texto de las fuentes y redacción propia
+    pend = [n for t in elegidos for n in t["notas"][:4]]
+    with ThreadPoolExecutor(12) as ex:
+        for n, tx in zip(pend, ex.map(texto_nota, pend)):
+            n["texto"] = tx
+    if a.sin_nemotron:
+        for t in elegidos:
+            n = t["notas"][0]
+            t.update({"titulo": n["titulo"], "bajada": (n["desc"] or n["titulo"])[:240], "parrafos": [], "contraste": ""})
+    else:
+        with ThreadPoolExecutor(6) as ex:
+            for t, r in zip(elegidos, ex.map(redactar, elegidos)):
+                t.update(r)
+    if not a.sin_haiku:
+        elegidos = control_editorial(elegidos)
+
+    # 6: salida
+    noticias = []
+    for t in elegidos:
+        notas = t["notas"]
+        principal = notas[0]
+        noticias.append({"titulo": t["titulo"], "resumen": t["bajada"], "parrafos": t["parrafos"], "contraste": t["contraste"],
+                         "url": principal["url"], "categoria": t["categoria"], "ambito": t["ambito"], "medio": ", ".join(t["medios"]),
+                         "pop": t["pop"], "fecha": max(n["fecha"] for n in notas).isoformat(), "fuentes": [{"medio": n["fuente"], "url": n["url"]} for n in notas]})
+    for p in glob.glob(os.path.join(BASE, "datos", "*.json")):
+        os.remove(p)
+    os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
+    json.dump({"fuente": "Diario", "fecha": datetime.date.today().isoformat(), "noticias": noticias},
+              open(os.path.join(BASE, "datos", "diario.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    r = subprocess.run([sys.executable, os.path.join(BASE, "generar.py")], capture_output=True, text=True, encoding="utf-8")
+    print(r.stdout.strip(), r.stderr.strip()[-300:])
+    if r.returncode:
+        sys.exit("generar.py falló")
+    if os.environ.get("DIARIO_REPO") or os.environ.get("GITHUB_ACTIONS"):  # publicación en GitHub Pages sin servidores propios
+        p = subprocess.run([sys.executable, os.path.join(BASE, "publicar_github.py")], capture_output=True, text=True, encoding="utf-8")
+        print((p.stdout or p.stderr).strip()[-300:])
+
+
+if __name__ == "__main__":
+    main()
