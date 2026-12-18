@@ -6,7 +6,7 @@ on:
     - cron: "23 10,12,14,16,18,20,22 * * *"
   push:
     branches: [main]
-    paths: ["diario.py", "generar.py", "publicar_github.py", ".github/workflows/dossier.yml"]
+    paths: ["diario.py", "generar.py", "publicar_github.py", ".github/workflows/dossier.yml", "disparador.txt"]
   workflow_dispatch:
     inputs:
       auditar:
