@@ -151,10 +151,11 @@ def tendencias():
     for i, f in enumerate(filas):
         razon = f.get("razon", "")
         razon = "" if (not razon or razon.lower().startswith("sin contexto")) else razon
-        lis += (f'<li><span class="num">{i + 1}</span><div><b><a href="https://x.com/search?q={urllib.parse.quote(f["nombre"])}" target="_blank" rel="noopener">{e(f["nombre"])}</a></b>'
-                f'{("<small>" + e(f["vol"]) + " posts</small>") if f.get("vol") else ""}'
-                f'{f"<em>{e(razon)}</em>" if razon else "<em class=sc>Sin contexto confirmado</em>"}</div></li>')
-    return f'<aside class="rank tw"><h2>Tendencias en X · Argentina</h2><ol>{lis}</ol><p class="fuente">Vía getdaytrends.com · el motivo se explica con titulares recientes</p></aside>'
+        vol = ("<small>" + e(f["vol"]) + " posts</small>") if f.get("vol") else ""
+        lis += (f'<li><span class="num">{i + 1}</span><div><b><a href="https://x.com/search?q={urllib.parse.quote(f["nombre"])}" target="_blank" rel="noopener">{e(f["nombre"])}</a></b>{vol}'
+                + (f"<em>{e(razon)}</em>" if razon else '<em class="sc">Sin contexto confirmado</em>') + "</div></li>")
+    return (f'<section class="twb"><header><h2>Tendencias en X · Argentina</h2><span>Vía getdaytrends.com · el motivo se explica con titulares recientes</span></header>'
+            f'<ol class="twl">{lis}</ol></section>')
 
 
 def hace(iso):
@@ -262,7 +263,7 @@ def main():
     orden = sorted(items, key=lambda n: (-n.get("pop", 1), 0 if n.get("img") else 1))
     portada = [n for n in orden if n.get("img")][:3] or orden[:3]
     usados = {id(n) for n in portada}
-    mas_cubiertas = [n for n in orden if n.get("pop", 1) > 1 and id(n) not in usados][:6]
+    mas_cubiertas = [n for n in orden if n.get("pop", 1) > 1 and id(n) not in usados][:8]
     top = ""
     if portada:
         top = (f'<section class="top"><div class="lead">{tarjeta(portada[0], "grande")}</div>'
@@ -270,7 +271,7 @@ def main():
                f'<div class="lat"><aside class="rank"><h2>Lo más cubierto</h2><ol>'
                + "".join(f'<li id="n-{nid(n)}"><span class="num">{i + 1}</span><div><b><a href="#n-{nid(n)}">{e(n["titulo"])}</a></b><small>{n["pop"]} medios {tiempo(n)}</small>{articulo(n)}</div></li>'
                          for i, n in enumerate(mas_cubiertas))
-               + "</ol></aside>" + tendencias() + "</div></section>")
+               + "</ol></aside></div></section>" + tendencias())
     secs, nav = [], []
     for clave, nombre, color in SECC:
         its = [n for n in orden if n["ambito"] == clave and id(n) not in usados]
@@ -315,27 +316,27 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 var(--fb)}
 .barra{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln);display:flex;gap:10px;align-items:center;padding:8px 0}nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
 nav a{flex:0 0 auto;text-decoration:none;color:var(--tx);font-weight:600;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--ln);background:var(--sf)}
 nav a:hover{border-color:var(--a);color:var(--a)}nav a i{font-style:normal;color:var(--mu);font-weight:500;margin-left:6px}
-.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 300px;gap:22px;margin:26px 0 8px;align-items:start}
+.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) 300px;gap:20px;margin:20px 0 0;align-items:stretch}
 .c{background:var(--sf);border-radius:14px;overflow:hidden;box-shadow:var(--sh);cursor:pointer;display:flex;flex-direction:column;border-top:3px solid var(--a);transition:transform .15s}
 .c:hover{transform:translateY(-3px)}.c:focus-visible{outline:3px solid var(--a);outline-offset:2px}
-.c .im{aspect-ratio:16/10;background:var(--ln);overflow:hidden}.c .im img{width:100%;height:100%;object-fit:cover;display:block}
+.c .im{aspect-ratio:16/9;background:var(--ln);overflow:hidden}.c .im img{width:100%;height:100%;object-fit:cover;display:block}
 .cb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .mt{display:flex;gap:8px;align-items:center;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--a)}
 .pop{background:var(--a);color:#fff;border-radius:999px;padding:1px 8px;letter-spacing:.02em;text-transform:none}
 .c h3{font:700 19px/1.22 var(--fd);margin:0;text-wrap:balance}
 .c p{margin:0;color:var(--mu);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .ft{margin-top:auto;font-size:12px;color:var(--mu);padding-top:4px}
-.grande .im{aspect-ratio:16/9}.grande h3{font-size:clamp(26px,3.2vw,40px);line-height:1.1}.grande p{font-size:17px;-webkit-line-clamp:4}.grande .cb{padding:18px 22px 22px}
-.dos{display:flex;flex-direction:column;gap:22px}
+.grande .im{aspect-ratio:auto;flex:1;min-height:300px}.grande h3{font-size:clamp(26px,3.2vw,40px);line-height:1.1}.grande p{font-size:17px;-webkit-line-clamp:4}.grande .cb{padding:18px 22px 22px}
+.dos{display:flex;flex-direction:column;gap:20px}.dos .c{flex:1}.lead{display:flex}.lead .c{flex:1}
 .rank{background:var(--sf);border-radius:14px;padding:16px 18px;box-shadow:var(--sh);border-top:3px solid var(--tx)}
 .rank h2{font:700 20px var(--fd);margin:0 0 6px}.rank ol{list-style:none;margin:0;padding:0}
 .rank li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--ln);cursor:pointer}.rank li:first-child{border-top:0}
 .rank .num{flex:0 0 28px;height:28px;border-radius:50%;background:var(--tx);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
 .rank b{font:600 15px/1.3 var(--fd);display:block}.rank small{color:var(--mu)}
-.sec{margin:44px 0 0;scroll-margin-top:60px}
+.sec{margin:34px 0 0;scroll-margin-top:60px}
 .sec header{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--a);padding-bottom:8px;margin-bottom:18px}
 .sec h2{font:700 clamp(24px,3vw,34px)/1 var(--fd);margin:0;color:var(--a)}.sec header span{color:var(--mu);font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .grid .c:first-child:not(.sinimg){grid-column:span 2}.grid .c:first-child:not(.sinimg) h3{font-size:24px}
 .aviso,.pie{color:var(--mu);font-size:13px}.pie{margin:50px 0 40px;padding-top:16px;border-top:1px solid var(--ln)}
 .oculto{display:none!important}
@@ -378,7 +379,8 @@ nav a:hover{border-color:var(--a);color:var(--a)}nav a i{font-style:normal;color
 @keyframes balanceo{50%{transform:rotate(4deg)}}
 .gotas{position:absolute;inset:0;overflow:hidden;pointer-events:none}.gotas i{position:absolute;top:-16px;width:2px;height:14px;border-radius:2px;background:linear-gradient(transparent,rgba(130,180,255,.8));animation:cae .9s linear infinite}
 @keyframes cae{to{transform:translateY(var(--hh,200px))}}
-.lat{display:flex;flex-direction:column;gap:22px}.rank.tw{border-top-color:#1d9bf0}.rank.tw .num{background:#1d9bf0;color:#fff}.rank.tw li{cursor:default}.rank.tw em{display:block;font-style:normal;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.35}.rank.tw em.sc{opacity:.6}.rank .fuente{margin:8px 0 0;font-size:11px;color:var(--mu)}.rank.tw a{color:inherit;text-decoration:none}.rank.tw a:hover{text-decoration:underline}
+.lat{display:flex;flex-direction:column;gap:20px}.lat .rank{flex:1}.twb{margin:22px 0 0;background:var(--sf);border-radius:14px;padding:14px 20px 8px;box-shadow:var(--sh);border-top:3px solid #1d9bf0}.twb header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-bottom:6px}.twb h2{font:700 21px var(--fd);margin:0}.twb header span{font-size:11.5px;color:var(--mu)}.twl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px}.twl li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--ln);align-items:flex-start}.twl .num{flex:0 0 24px;height:24px;border-radius:50%;background:#1d9bf0;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;margin-top:1px}.twl b{font:600 14px/1.3 var(--fb);display:block}.twl a{color:inherit;text-decoration:none}.twl a:hover{text-decoration:underline}.twl small{color:var(--mu);font-size:11.5px}.twl em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;color:var(--mu);font-size:12.5px;line-height:1.35;margin-top:1px}.twl em.sc{opacity:.55}
+.rank.tw{border-top-color:#1d9bf0}.rank.tw .num{background:#1d9bf0;color:#fff}.rank.tw li{cursor:default}.rank.tw em{display:block;font-style:normal;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.35}.rank.tw em.sc{opacity:.6}.rank .fuente{margin:8px 0 0;font-size:11px;color:var(--mu)}.rank.tw a{color:inherit;text-decoration:none}.rank.tw a:hover{text-decoration:underline}
 .x{position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:26px;cursor:pointer;z-index:2}
 @media(max-width:1060px){.top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.lat{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
 @media(max-width:720px){.herr input{width:110px}.top{grid-template-columns:minmax(0,1fr)}.grid .c:first-child:not(.sinimg){grid-column:auto}.cab input{width:100%}.w{padding:0 14px}}

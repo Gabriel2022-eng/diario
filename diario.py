@@ -50,7 +50,7 @@ TEMAS = {
 LOCAL = {"olavarria": re.compile(r"olavarr", re.I), "mar_del_plata": re.compile(r"mar del plata|marplatens|pueyrredon|bat[aá]n|aldosivi", re.I)}
 TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plata y General Pueyrredon", "caminos_rurales": "caminos rurales y red vial rural", "ingenieria": "ingeniería, obras e infraestructura",
              "movilidad": "transporte público, colectivos y movilidad urbana"}
-CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 8, "ingenieria": 8, "movilidad": 8}
+CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 10, "ingenieria": 8, "movilidad": 8}
 AMBITOS = tuple(CUPO)
 CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
 EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|estados-unidos|europa|america|america-latina|asia|africa|oceania|"
@@ -68,10 +68,10 @@ def limpiar(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
 
 
-def leer_feed(urls, ambito_def):
+def leer_feed(urls, ambito_def, timeout=20):
     for u in urls:
         try:
-            raiz = ET.fromstring(get(u).encode("utf-8"))
+            raiz = ET.fromstring(get(u, timeout=timeout).encode("utf-8"))
         except Exception as ex:
             log(f"  {u[:60]} -> {str(ex)[:60]}")
             continue
@@ -112,6 +112,37 @@ def cargar_perfil():
         return {}
 
 
+CAMINOS = re.compile(r"caminos? (rural|rurales|de tierra|vecinal|vecinales|del campo|productivos?)|red vial rural|consorcios? camineros?|vialidad rural|calles? rurales?", re.I)
+VENTANA_CAMINOS_H = 168  # las notas de caminos rurales son pocas: se mira la última semana
+
+
+def caminos_gba(ahora, perfil):
+    """Notas sobre caminos rurales de los medios web del Mapa de Medios Bonaerenses (feeds listados en medios_gba.json)."""
+    try:
+        medios = json.load(open(os.path.join(BASE, "medios_gba.json"), encoding="utf-8"))
+    except Exception:
+        return []
+
+    def uno(m):
+        out = []
+        for n in leer_feed([m["feed"]], "caminos_rurales", timeout=12):
+            t = n["titulo"] + " " + n["desc"]
+            if not n["titulo"] or not CAMINOS.search(t) or EXTERIOR.search(n["url"]):
+                continue
+            if (ahora - n["fecha"]).total_seconds() > VENTANA_CAMINOS_H * 3600:
+                continue
+            n["fuente"] = m["nombre"]
+            n["puntaje"] = max(0, 1 - (ahora - n["fecha"]).total_seconds() / 3600 / VENTANA_CAMINOS_H) + sum(
+                w for k, w in perfil.get("palabras", {}).items() if k.lower() in t.lower())
+            out.append(n)
+        return out
+
+    with ThreadPoolExecutor(24) as ex:
+        res = [n for lote in ex.map(uno, medios) for n in lote]
+    log(f"caminos rurales: {len(res)} notas de {len(medios)} medios bonaerenses")
+    return res
+
+
 def recolectar():
     perfil = cargar_perfil()
     ahora = datetime.datetime.now(datetime.timezone.utc)
@@ -143,6 +174,10 @@ def recolectar():
         cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"]) and not NO_TEMA.search(n["titulo"] + " " + n["desc"])), key=lambda n: -n["puntaje"])[:30]
         buckets[amb] = cand
         estado["Tema " + amb] = len(cand)
+    extra = caminos_gba(ahora, perfil)
+    vistos_c = {n["url"] for n in buckets["caminos_rurales"]}
+    buckets["caminos_rurales"] = sorted(buckets["caminos_rurales"] + [n for n in extra if n["url"] not in vistos_c], key=lambda n: -n["puntaje"])[:40]
+    estado["Tema caminos_rurales (con medios GBA)"] = len(buckets["caminos_rurales"])
     log("recolectadas:", estado)
     return buckets, perfil
 
