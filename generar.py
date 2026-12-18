@@ -21,7 +21,7 @@ e = lambda s: html.escape(str(s or ""), quote=True)
 def cargar():
     items, fuentes, faltan = [], [], []
     for p in sorted(glob.glob(os.path.join(BASE, "datos", "*.json"))):
-        if os.path.basename(p) in ("fuentes.json", "tendencias.json"):
+        if os.path.basename(p) in ("fuentes.json", "tendencias.json", "estado.json"):
             continue
         try:
             d = json.load(open(p, encoding="utf-8"))
@@ -158,6 +158,16 @@ def tendencias():
             f'<ol class="twl">{lis}</ol></section>')
 
 
+def estado_fuentes():
+    try:
+        d = json.load(open(os.path.join(BASE, "datos", "estado.json"), encoding="utf-8"))
+    except Exception:
+        return ""
+    ok = " · ".join(f"{e(k)} {v}" for k, v in d.items() if v)
+    caidas = ", ".join(e(k) for k, v in d.items() if not v)
+    return f'<p class="pie" style="margin-top:-30px;border:0">Fuentes leídas: {ok}.' + (f" Sin respuesta: {caidas}." if caidas else "") + "</p>"
+
+
 def hace(iso):
     try:
         t = datetime.datetime.fromisoformat(iso)
@@ -284,7 +294,7 @@ def main():
     h = ahora.hour
     saludo = "Buen día" if h < 12 else ("Buenas tardes" if h < 20 else "Buenas noches")
     page = (TEMPLATE.replace("{{SALUDO}}", saludo).replace("{{FECHA}}", fecha).replace("{{HORA}}", ahora.strftime("%H:%M"))
-            .replace("{{NVIDIA}}", bicho("n", "#76b900", "#ffd400") + paraguas("#4f7f00")).replace("{{CLAUDE}}", bicho("c", "#d97757", "#f2f3f5") + paraguas("#b4532f")).replace("{{CINTA}}", dolar()).replace("{{CLIMA}}", clima()).replace("{{TOTAL}}", str(len(items))).replace("{{NAV}}", "".join(nav)).replace("{{TOP}}", top)
+            .replace("{{NVIDIA}}", bicho("n", "#76b900", "#ffd400") + paraguas("#4f7f00")).replace("{{CLAUDE}}", bicho("c", "#d97757", "#f2f3f5") + paraguas("#b4532f")).replace("{{ESTADO}}", estado_fuentes()).replace("{{CINTA}}", dolar()).replace("{{CLIMA}}", clima()).replace("{{TOTAL}}", str(len(items))).replace("{{NAV}}", "".join(nav)).replace("{{TOP}}", top)
             .replace("{{SECCIONES}}", "".join(secs)).replace("{{AVISO}}", aviso))
     open(os.path.join(BASE, "index.html"), "w", encoding="utf-8").write(page)
     print(f"index.html: {len(items)} notas de {len(fuentes)} fuentes")
@@ -390,7 +400,7 @@ nav a:hover{border-color:var(--a);color:var(--a)}nav a i{font-style:normal;color
 <div class="cancha" id="cancha" aria-hidden="true"></div><div class="clima" id="clima" aria-label="Clima">{{CLIMA}}</div></header>
 <div class="barra"><nav aria-label="Secciones">{{NAV}}</nav><div class="herr"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar en las notas"><button class="tm" id="tm" type="button" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar tema">◐</button></div></div>
 {{AVISO}}{{TOP}}{{SECCIONES}}
-<p class="pie">Cada nota es una redacción propia que combina lo publicado por los medios indicados. Los enlaces llevan a las notas originales.</p></div>
+<p class="pie">Cada nota es una redacción propia que combina lo publicado por los medios indicados. Los enlaces llevan a las notas originales.</p>{{ESTADO}}</div>
 <div class="lec" id="lec" hidden><div class="lp"><button class="x" aria-label="Cerrar">&times;</button><div id="lc"></div></div></div>
 <script>
 var L=document.getElementById('lec'),C=document.getElementById('lc'),ult=null;

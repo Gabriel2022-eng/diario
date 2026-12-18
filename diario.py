@@ -95,6 +95,9 @@ def leer_feed(urls, ambito_def, timeout=20):
     return []
 
 
+ESTADO = {}
+
+
 def cargar_perfil():
     try:
         return json.load(open(os.path.join(BASE, "perfil.json"), encoding="utf-8"))
@@ -179,6 +182,8 @@ def recolectar():
     buckets["caminos_rurales"] = sorted(buckets["caminos_rurales"] + [n for n in extra if n["url"] not in vistos_c], key=lambda n: -n["puntaje"])[:40]
     estado["Tema caminos_rurales (con medios GBA)"] = len(buckets["caminos_rurales"])
     log("recolectadas:", estado)
+    global ESTADO
+    ESTADO = estado
     return buckets, perfil
 
 
@@ -334,6 +339,34 @@ def revisor(prompt):
     return nemotron(prompt, 3000)
 
 
+CRITERIOS = {
+    "olavarria": "ocurre en el partido de Olavarría o es de interés directo para sus vecinos (no otras ciudades)",
+    "mar_del_plata": "ocurre en Mar del Plata o el partido de General Pueyrredon, o es de interés directo para sus vecinos (NO La Plata, Lobería, Necochea ni otras ciudades)",
+    "caminos_rurales": "trata del estado, las obras, el mantenimiento o el financiamiento (incluida la tasa vial) de caminos rurales o la red vial rural",
+    "ingenieria": "trata de obras de infraestructura, ingeniería civil, hidráulica o vial, o proyectos técnicos de construcción (NO obituarios, educación general ni política)",
+    "movilidad": "trata de transporte público, trenes, colectivos, tránsito o movilidad urbana",
+}
+
+
+def validar_secciones(temas):
+    """Segunda verificación: una nota se queda en su sección solo si cumple el criterio de esa sección."""
+    sujetos = [(i, t) for i, t in enumerate(temas) if t["ambito"] in CRITERIOS]
+    if not sujetos:
+        return temas
+    lineas = "\n".join(f'{i}|{CRITERIOS[t["ambito"]]}|{t["titulo"]}|{t["bajada"][:160]}' for i, t in sujetos)
+    prompt = ("Sos un verificador estricto. Para cada nota (formato indice|criterio de la sección|titulo|bajada) respondé si la nota CUMPLE el criterio: "
+              "ok true solo si el tema principal de la nota es ese; ante la duda, false. Respondé únicamente un array JSON: [{\"i\":0,\"ok\":true}]\n\n" + lineas)
+    try:
+        veredicto = {int(r["i"]): bool(r.get("ok")) for r in json_de(nemotron(prompt, 3500))}
+    except Exception as ex:
+        log("Validación de secciones omitida:", str(ex)[:100])
+        return temas
+    quitar = {i for i, ok in veredicto.items() if not ok}
+    if quitar:
+        log(f"Validación: {len(quitar)} notas fuera de su sección: " + "; ".join(temas[i]["titulo"][:45] for i in sorted(quitar)))
+    return [t for i, t in enumerate(temas) if i not in quitar]
+
+
 def control_editorial(temas):
     """El control revisa las notas redactadas contra el extracto de las fuentes: corrige la bajada o descarta."""
     prompt = ("Sos el editor responsable. Revisá estas notas (indice|titulo propio|bajada|extracto de la fuente). Marcá SOLO las defectuosas: "
@@ -460,6 +493,7 @@ def main():
                     t["pop"] = len(t["medios"])
     elegidos = [t for t in elegidos if not t.get("descartar")]
     log(f"notas redactadas: {len(elegidos)}")
+    elegidos = validar_secciones(elegidos)
     if not a.sin_haiku:
         elegidos = control_editorial(elegidos)
 
@@ -479,6 +513,7 @@ def main():
         os.remove(p)
     os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
     json.dump(textos, open(os.path.join(BASE, "datos", "fuentes.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump({k: v for k, v in ESTADO.items() if not k.startswith(("Tema", "Local"))}, open(os.path.join(BASE, "datos", "estado.json"), "w", encoding="utf-8"), ensure_ascii=False)
     try:
         json.dump(tendencias_x(), open(os.path.join(BASE, "datos", "tendencias.json"), "w", encoding="utf-8"), ensure_ascii=False)
     except Exception as ex:
