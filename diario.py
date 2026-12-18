@@ -208,17 +208,22 @@ INICIO = time.time()
 PRESUPUESTO_S = 22 * 60  # pasado este tiempo, la corrida deja de pedirle cosas a Nemotron y publica con lo que ya tiene
 
 
-def nemotron(prompt, max_tokens=4000, timeout=150):
+MODELO_RESPALDO = os.environ.get("NEMOTRON_FALLBACK", "nvidia/nemotron-3.5-super-vl-120b-a12b")  # responde rápido cuando el Ultra se satura
+modelo_activo = MODELO
+
+
+def nemotron(prompt, max_tokens=4000, timeout=75):
+    global modelo_activo
     key = os.environ.get("NVIDIA_API_KEY")
     if not key:
         raise RuntimeError("falta NVIDIA_API_KEY")
     if time.time() - INICIO > PRESUPUESTO_S:
         raise RuntimeError("presupuesto de tiempo agotado")
-    body = json.dumps({"model": MODELO, "max_tokens": max_tokens, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False},
-                       "messages": [{"role": "user", "content": prompt}]}).encode()
-    req = urllib.request.Request(NVIDIA + "/chat/completions", data=body,
-                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
     for espera in (15, 40, 90, None):  # el plan gratuito limita las llamadas por minuto (HTTP 429)
+        body = json.dumps({"model": modelo_activo, "max_tokens": max_tokens, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False},
+                           "messages": [{"role": "user", "content": prompt}]}).encode()
+        req = urllib.request.Request(NVIDIA + "/chat/completions", data=body,
+                                     headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
         try:
             contenido = json.load(urllib.request.urlopen(req, timeout=timeout))["choices"][0]["message"].get("content")
             if not contenido:
@@ -228,6 +233,11 @@ def nemotron(prompt, max_tokens=4000, timeout=150):
             if ex.code not in (429, 502, 503) or espera is None:
                 raise
             time.sleep(espera)
+        except (TimeoutError, urllib.error.URLError):
+            if modelo_activo == MODELO_RESPALDO:
+                raise
+            log(f"{modelo_activo} no respondió en {timeout}s: se usa {MODELO_RESPALDO} el resto de la corrida")
+            modelo_activo = MODELO_RESPALDO
 
 
 def con_reintento(fn, veces=2):
@@ -511,7 +521,8 @@ def chismes(nombres_x):
     if not cand:
         return []
     lineas = "\n".join(f'{i}|{c["tema"]}|' + " ; ".join(f'[{n["medio"]}] {n["titulo"]}' for n in c["notas"][:5]) for i, c in enumerate(cand))
-    prompt = ("Sos editor de la sección de chismes de un diario argentino. Para cada tema (formato indice|tema|titulares con su medio) decidí si es un CHISME o RUMOR "
+    prompt = ("Sos editor de la sección de chismes de un diario argentino. Solo interesan temas de ARGENTINA (personas, clubes, política o medios argentinos); descartá todo lo "
+              "de otros países (equipos, famosos o política extranjera) aunque sea tendencia. Para cada tema (formato indice|tema|titulares con su medio) decidí si es un CHISME o RUMOR "
               "(farándula, vida de famosos, internas políticas o deportivas, fichajes, versiones, polémicas virales) o si es otra cosa (noticia seria, clima, partido, hecho policial, etc.). "
               'Respondé únicamente un array JSON con SOLO los temas que sean chisme/rumor/polémica: [{"i":0,"titulo":"título corto","resumen":"1-2 frases con lo que dicen los titulares, '
               'sin afirmar como hecho lo que es versión; usá \'se dice\', \'según\'","confirmado":false}]. confirmado=true solo si al menos dos titulares de medios distintos afirman el mismo hecho. '
