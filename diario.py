@@ -315,31 +315,61 @@ SIN_DATOS = re.compile(r"sin informaci[oó]n|informaci[oó]n suficiente|no conti
                        r"no hay (suficiente )?informaci[oó]n|fuente (disponible|proporcionada|consultada|provista)|seg[uú]n la fuente|texto (disponible|proporcionado)", re.I)
 
 
+def _normal(x):
+    return re.sub(r"[.,\s]", "", x)
+
+
+def sin_fundamento(texto_salida, fuentes_txt):
+    """Años y cifras de 4+ dígitos que la nota menciona y que NO aparecen en ninguna fuente (señal de que el modelo rellenó de memoria)."""
+    base = _normal(fuentes_txt)
+    for anio in set(re.findall(r"\b(?:19|20)\d{2}\b", texto_salida)):
+        if anio not in fuentes_txt:
+            return f"año {anio}"
+    for cifra in set(re.findall(r"\d[\d.,]{3,}\d", texto_salida)):
+        if _normal(cifra) not in base:
+            return f"cifra {cifra}"
+    return ""
+
+
+def aoracion(t):
+    t = limpiar(t)
+    return t.lower().capitalize() if t.isupper() else t
+
+
 def redactar(tema):
-    """Una nota propia que combina todas las fuentes del tema."""
+    """Una nota propia que combina todas las fuentes del tema, sin agregar nada que las fuentes no digan."""
     notas = tema["notas"][:4]
-    if sum(len(n.get("texto") or n["desc"]) for n in notas) < 80:  # sin material no se inventa una nota
+    material = sum(len(n.get("texto") or n["desc"]) for n in notas)
+    if material < 80:  # sin material no se inventa una nota
         return {"descartar": True}
+    poco = material < 500
     bloques = []
     for k, n in enumerate(notas, 1):
         cuerpo = n.get("texto") or n["desc"] or "(sin texto disponible)"
         bloques.append(f'[{k}] {n["fuente"]} — {n["titulo"]}\n{cuerpo}')
+    aviso = ("HAY MUY POCO TEXTO de las fuentes: escribí SOLO titulo y bajada (máximo 2 frases) y dejá parrafos como lista vacía. " if poco else "")
     prompt = ("Sos redactor de un diario argentino. Con las fuentes siguientes escribí UNA nota propia, en español rioplatense neutro y con palabras tuyas "
               "(no copies frases; parafraseá). Si alguna fuente trata de OTRO hecho distinto, ignorala. Combiná los datos de las fuentes que sí cuentan el mismo hecho para que sea lo más detallada posible; si difieren en un dato, "
-              "marcalo. Usá SOLO información presente en las fuentes: no inventes cifras, nombres ni declaraciones. Si hay poco texto, escribí menos. "
+              "marcalo. REGLA CLAVE: usá SOLO información que esté escrita en las fuentes. No agregues contexto, años, fechas, cifras, nombres ni declaraciones de tu memoria; "
+              "si un dato no está en las fuentes, no lo escribas. Las fechas son de 2026: no menciones otros años salvo que aparezcan en las fuentes. " + aviso +
               'Respondé únicamente un objeto JSON: {"titulo":"título propio, distinto a los de las fuentes","bajada":"1-2 frases",'
               '"parrafos":["...","..."],"contraste":"diferencias entre fuentes o cadena vacía","fuentes_usadas":[1,2]}\n\n' + "\n\n".join(bloques))
     r = con_reintento(lambda: json_de(nemotron(prompt, 3500), "{"))
-    if not r or not r.get("parrafos"):
-        n = notas[0]
-        if not n["desc"]:
-            return {"descartar": True}
-        return {"titulo": n["titulo"], "bajada": n["desc"][:240], "parrafos": [], "contraste": ""}
-    if SIN_DATOS.search(" ".join([str(r.get("titulo", "")), str(r.get("bajada", "")), " ".join(map(str, r.get("parrafos", [])))])):
+    n0 = notas[0]
+    original = {"titulo": aoracion(n0["titulo"]), "bajada": n0["desc"][:240], "parrafos": [], "contraste": ""} if n0["desc"] else {"descartar": True}
+    if not r or not (r.get("parrafos") or (poco and r.get("bajada"))):
+        return original
+    salida = " ".join([str(r.get("titulo", "")), str(r.get("bajada", "")), " ".join(map(str, r.get("parrafos", []))), str(r.get("contraste", ""))])
+    if SIN_DATOS.search(salida):
         return {"descartar": True}  # la IA avisó que no tenía datos: no se publica
+    fuentes_txt = " ".join((n.get("texto") or "") + " " + n["titulo"] + " " + n["desc"] for n in tema["notas"])
+    motivo = sin_fundamento(salida, fuentes_txt)
+    if motivo:  # el modelo agregó datos que ninguna fuente respalda: se publica solo lo que dice la fuente
+        log(f"  nota sin fundamento ({motivo}): {n0['titulo'][:60]}")
+        return original
     usadas = [int(x) - 1 for x in r.get("fuentes_usadas", []) if str(x).isdigit() and 1 <= int(x) <= len(notas)]
-    return {"titulo": limpiar(r.get("titulo", "")) or notas[0]["titulo"], "bajada": limpiar(r.get("bajada", "")),
-            "parrafos": [limpiar(p) for p in r["parrafos"] if limpiar(p)], "contraste": limpiar(r.get("contraste", "")),
+    return {"titulo": aoracion(r.get("titulo", "")) or aoracion(n0["titulo"]), "bajada": limpiar(r.get("bajada", "")),
+            "parrafos": [limpiar(p) for p in r.get("parrafos", []) if limpiar(p)], "contraste": limpiar(r.get("contraste", "")),
             "usadas": usadas or [0]}
 
 
