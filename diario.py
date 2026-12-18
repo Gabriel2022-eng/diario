@@ -116,7 +116,16 @@ def cargar_perfil():
 
 
 CAMINOS = re.compile(r"caminos? (rural|rurales|de tierra|vecinal|vecinales|del campo|productivos?)|red vial rural|consorcios? camineros?|vialidad rural|calles? rurales?", re.I)
-VENTANA_CAMINOS_H = 168  # las notas de caminos rurales son pocas: se mira la última semana
+VENTANA_CAMINOS_H = 336  # las notas de caminos rurales son pocas: se miran las últimas dos semanas
+
+
+CAMINOS_DEBIL = re.compile(r"ripio|enripiad|engranz|estabilizad|motoniveladora|alcantarilla|cuneta|banquina|tasa (de )?(red )?vial|"
+                           r"caminos? (consorcia\w+|secundari\w+|productiv\w+)|red vial (secundaria|terciaria|municipal)|consorcio caminero", re.I)
+RURAL = re.compile(r"rural|campo|productor|chacra|agro|agropecuari|consorcio", re.I)
+
+
+def es_caminos_rurales(texto):
+    return bool(CAMINOS.search(texto) or (CAMINOS_DEBIL.search(texto) and RURAL.search(texto)))
 
 
 def caminos_gba(ahora, perfil):
@@ -130,7 +139,7 @@ def caminos_gba(ahora, perfil):
         out = []
         for n in leer_feed([m["feed"]], "caminos_rurales", timeout=12):
             t = n["titulo"] + " " + n["desc"]
-            if not n["titulo"] or not CAMINOS.search(t) or EXTERIOR.search(n["url"]):
+            if not n["titulo"] or not es_caminos_rurales(t) or EXTERIOR.search(n["url"]):
                 continue
             if (ahora - n["fecha"]).total_seconds() > VENTANA_CAMINOS_H * 3600:
                 continue
@@ -342,7 +351,7 @@ def revisor(prompt):
 CRITERIOS = {
     "olavarria": "ocurre en el partido de Olavarría o es de interés directo para sus vecinos (no otras ciudades)",
     "mar_del_plata": "ocurre en Mar del Plata o el partido de General Pueyrredon, o es de interés directo para sus vecinos (NO La Plata, Lobería, Necochea ni otras ciudades)",
-    "caminos_rurales": "trata del estado, las obras, el mantenimiento o el financiamiento (incluida la tasa vial) de caminos rurales o la red vial rural",
+    "caminos_rurales": "trata del estado, las obras, el mantenimiento, el financiamiento (incluida la tasa vial), los reclamos o las herramientas para reportar problemas de caminos rurales o de la red vial rural",
     "ingenieria": "trata de obras de infraestructura, ingeniería civil, hidráulica o vial, o proyectos técnicos de construcción (NO obituarios, educación general ni política)",
     "movilidad": "trata de transporte público, trenes, colectivos, tránsito o movilidad urbana",
 }
