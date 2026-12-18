@@ -4,6 +4,9 @@ on:
   schedule:
     # Argentina es UTC-3: aprox. 07:23, 09:23, 11:23, 13:23, 15:23, 17:23 y 19:23 hs. Se evita el minuto 0, que es el más cargado en GitHub.
     - cron: "23 10,12,14,16,18,20,22 * * *"
+  push:
+    branches: [main]
+    paths: ["diario.py", "generar.py", "publicar_github.py", ".github/workflows/dossier.yml"]
   workflow_dispatch:
     inputs:
       auditar:
