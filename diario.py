@@ -521,12 +521,12 @@ def chismes(nombres_x):
     if not cand:
         return []
     lineas = "\n".join(f'{i}|{c["tema"]}|' + " ; ".join(f'[{n["medio"]}] {n["titulo"]}' for n in c["notas"][:5]) for i, c in enumerate(cand))
-    prompt = ("Sos editor de la sección de chismes de un diario argentino. Solo interesan temas de ARGENTINA (personas, clubes, política o medios argentinos); descartá todo lo "
-              "de otros países (equipos, famosos o política extranjera) aunque sea tendencia. Para cada tema (formato indice|tema|titulares con su medio) decidí si es un CHISME o RUMOR "
-              "(farándula, vida de famosos, internas políticas o deportivas, fichajes, versiones, polémicas virales) o si es otra cosa (noticia seria, clima, partido, hecho policial, etc.). "
-              'Respondé únicamente un array JSON con SOLO los temas que sean chisme/rumor/polémica: [{"i":0,"titulo":"título corto","resumen":"1-2 frases con lo que dicen los titulares, '
+    prompt = ("Sos editor de la sección de RUMORES de un diario argentino. Solo interesan rumores y versiones sin confirmar sobre política, gobierno, economía, empresas, justicia, "
+              "medidas, cambios de gabinete, conflictos gremiales o institucionales de ARGENTINA. DESCARTÁ: farándula, espectáculos, vida de famosos, deportes y fichajes, otros países, "
+              "y las noticias ya confirmadas y consumadas (un hecho ocurrido no es un rumor). Para cada tema (formato indice|tema|titulares con su medio) decidí si encaja. "
+              'Respondé únicamente un array JSON con SOLO los temas que encajan: [{"i":0,"titulo":"título corto","resumen":"1-2 frases con lo que dicen los titulares, '
               'sin afirmar como hecho lo que es versión; usá \'se dice\', \'según\'","confirmado":false}]. confirmado=true solo si al menos dos titulares de medios distintos afirman el mismo hecho. '
-              "Usá SOLO los titulares; no inventes datos, nombres ni cifras.\n\n" + lineas)
+              "Si dos temas son el mismo hecho, devolvé solo uno. Usá SOLO los titulares; no inventes datos, nombres ni cifras. Si ninguno encaja, respondé [].\n\n" + lineas)
     salida, vistos = [], set()
     try:
         for r in json_de(nemotron(prompt, 4000)):

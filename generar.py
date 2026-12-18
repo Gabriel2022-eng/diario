@@ -173,7 +173,7 @@ def chismes():
         vol = f' · {e(f["vol"])} búsquedas' if f.get("vol") else ""
         tarj += (f'<article class="chi"><span class="est {"ok" if ok else "ru"}">{"Confirmado" if ok else "Sin confirmar"}</span><h3>{e(f["titulo"])}</h3>'
                  f'<p>{e(f["resumen"])}</p><small>{e(f.get("origen", ""))}{vol}</small><div class="med">{enlaces}</div></article>')
-    return (f'<section class="sec" id="chismes" style="--a:#d6336c"><header><h2>Chismes y rumores</h2><span>Lo que se comenta ahora · se marca "Sin confirmar" lo que no respaldan al menos 2 medios</span></header>'
+    return (f'<section class="sec" id="chismes" style="--a:#d6336c"><header><h2>Rumores</h2><span>Versiones que circulan ahora · se marca "Sin confirmar" lo que no respaldan al menos 2 medios</span></header>'
             f'<div class="grid chis">{tarj}</div></section>')
 
 
