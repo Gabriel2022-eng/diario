@@ -204,10 +204,16 @@ def json_de(texto, forma="["):
     return json.loads(m.group(0))
 
 
-def nemotron(prompt, max_tokens=4000, timeout=300):
+INICIO = time.time()
+PRESUPUESTO_S = 22 * 60  # pasado este tiempo, la corrida deja de pedirle cosas a Nemotron y publica con lo que ya tiene
+
+
+def nemotron(prompt, max_tokens=4000, timeout=150):
     key = os.environ.get("NVIDIA_API_KEY")
     if not key:
         raise RuntimeError("falta NVIDIA_API_KEY")
+    if time.time() - INICIO > PRESUPUESTO_S:
+        raise RuntimeError("presupuesto de tiempo agotado")
     body = json.dumps({"model": MODELO, "max_tokens": max_tokens, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False},
                        "messages": [{"role": "user", "content": prompt}]}).encode()
     req = urllib.request.Request(NVIDIA + "/chat/completions", data=body,
