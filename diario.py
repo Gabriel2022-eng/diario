@@ -471,6 +471,63 @@ def tendencias_x():
     return [{"nombre": tr["nombre"], "vol": tr["vol"], "razon": tr.get("razon", "")} for tr in lista]
 
 
+def chismes(nombres_x):
+    """Chismes y rumores del momento sin pagar APIs: lo más buscado en Google Trends AR + tendencias de X, cruzados con titulares de medios.
+    Un tema figura como confirmado solo si 2 o más medios distintos lo afirman; si no, queda como rumor/sin confirmar."""
+    cand = []
+    try:
+        r = ET.fromstring(get("https://trends.google.com/trending/rss?geo=AR").encode("utf-8"))
+        ns = "{https://trends.google.com/trending/rss}"
+        for it in list(r.iter("item"))[:20]:
+            notas = [{"medio": limpiar(n.findtext(ns + "news_item_source") or ""), "titulo": limpiar(n.findtext(ns + "news_item_title") or ""),
+                      "url": (n.findtext(ns + "news_item_url") or "").strip()} for n in it.findall(ns + "news_item")]
+            cand.append({"tema": limpiar(it.findtext("title") or ""), "origen": "Google Trends", "vol": (it.findtext(ns + "approx_traffic") or "").strip(), "notas": notas})
+    except Exception as ex:
+        log("Google Trends omitido:", str(ex)[:100])
+
+    def noticias_de(nombre):
+        q = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", nombre.lstrip("#"))
+        url = "https://news.google.com/rss/search?hl=es-419&gl=AR&ceid=AR:es-419&q=" + urllib.parse.quote(f'"{q}" when:2d')
+        try:
+            out = []
+            for i in list(ET.fromstring(get(url).encode("utf-8")).iter("item"))[:5]:
+                t = limpiar(i.findtext("title") or "")
+                medio = limpiar(i.findtext("source") or "")
+                out.append({"medio": medio, "titulo": re.sub(r"\s+-\s+[^-]+$", "", t), "url": (i.findtext("link") or "").strip()})
+            return out
+        except Exception:
+            return []
+
+    with ThreadPoolExecutor(6) as ex:
+        for nom, notas in zip(nombres_x, ex.map(noticias_de, nombres_x)):
+            cand.append({"tema": nom, "origen": "X", "vol": "", "notas": notas})
+    cand = [c for c in cand if c["tema"] and c["notas"]]
+    if not cand:
+        return []
+    lineas = "\n".join(f'{i}|{c["tema"]}|' + " ; ".join(f'[{n["medio"]}] {n["titulo"]}' for n in c["notas"][:5]) for i, c in enumerate(cand))
+    prompt = ("Sos editor de la sección de chismes de un diario argentino. Para cada tema (formato indice|tema|titulares con su medio) decidí si es un CHISME o RUMOR "
+              "(farándula, vida de famosos, internas políticas o deportivas, fichajes, versiones, polémicas virales) o si es otra cosa (noticia seria, clima, partido, hecho policial, etc.). "
+              'Respondé únicamente un array JSON con SOLO los temas que sean chisme/rumor/polémica: [{"i":0,"titulo":"título corto","resumen":"1-2 frases con lo que dicen los titulares, '
+              'sin afirmar como hecho lo que es versión; usá \'se dice\', \'según\'","confirmado":false}]. confirmado=true solo si al menos dos titulares de medios distintos afirman el mismo hecho. '
+              "Usá SOLO los titulares; no inventes datos, nombres ni cifras.\n\n" + lineas)
+    salida, vistos = [], set()
+    try:
+        for r in json_de(nemotron(prompt, 4000)):
+            i = int(r["i"])
+            c = cand[i]
+            if i in vistos or not limpiar(r.get("resumen", "")):
+                continue
+            vistos.add(i)
+            medios = {n["medio"] for n in c["notas"] if n["medio"]}
+            ok = bool(r.get("confirmado")) and len(medios) >= 2
+            salida.append({"titulo": limpiar(r.get("titulo", "")) or c["tema"], "resumen": limpiar(r["resumen"]), "estado": "Confirmado" if ok else "Sin confirmar",
+                           "origen": c["origen"], "vol": c["vol"], "medios": [{"medio": n["medio"], "url": n["url"]} for n in c["notas"][:4] if n["url"]]})
+    except Exception as ex:
+        log("Chismes omitidos:", str(ex)[:100])
+        return []
+    return salida[:12]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sin-nemotron", action="store_true")
@@ -553,10 +610,16 @@ def main():
     os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
     json.dump(textos, open(os.path.join(BASE, "datos", "fuentes.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({k: v for k, v in ESTADO.items() if not k.startswith(("Tema", "Local"))}, open(os.path.join(BASE, "datos", "estado.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    tx = []
     try:
-        json.dump(tendencias_x(), open(os.path.join(BASE, "datos", "tendencias.json"), "w", encoding="utf-8"), ensure_ascii=False)
+        tx = tendencias_x()
+        json.dump(tx, open(os.path.join(BASE, "datos", "tendencias.json"), "w", encoding="utf-8"), ensure_ascii=False)
     except Exception as ex:
         log("Tendencias de X omitidas:", str(ex)[:100])
+    try:
+        json.dump(chismes([t["nombre"] for t in tx]), open(os.path.join(BASE, "datos", "chismes.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    except Exception as ex:
+        log("Chismes omitidos:", str(ex)[:100])
     json.dump({"fuente": "Diario", "fecha": datetime.date.today().isoformat(), "noticias": noticias},
               open(os.path.join(BASE, "datos", "diario.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     r = subprocess.run([sys.executable, os.path.join(BASE, "generar.py")], capture_output=True, text=True, encoding="utf-8")

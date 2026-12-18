@@ -21,7 +21,7 @@ e = lambda s: html.escape(str(s or ""), quote=True)
 def cargar():
     items, fuentes, faltan = [], [], []
     for p in sorted(glob.glob(os.path.join(BASE, "datos", "*.json"))):
-        if os.path.basename(p) in ("fuentes.json", "tendencias.json", "estado.json"):
+        if os.path.basename(p) in ("fuentes.json", "tendencias.json", "estado.json", "chismes.json"):
             continue
         try:
             d = json.load(open(p, encoding="utf-8"))
@@ -158,6 +158,25 @@ def tendencias():
             f'<ol class="twl">{lis}</ol></section>')
 
 
+def chismes():
+    """Sección de chismes y rumores (datos/chismes.json, generado por diario.py). Sin datos, no se muestra."""
+    try:
+        filas = json.load(open(os.path.join(BASE, "datos", "chismes.json"), encoding="utf-8"))
+    except Exception:
+        return ""
+    if not filas:
+        return ""
+    tarj = ""
+    for f in filas:
+        ok = f.get("estado") == "Confirmado"
+        enlaces = " · ".join(f'<a href="{e(m["url"])}" target="_blank" rel="noopener">{e(m["medio"] or "fuente")}</a>' for m in f.get("medios", []))
+        vol = f' · {e(f["vol"])} búsquedas' if f.get("vol") else ""
+        tarj += (f'<article class="chi"><span class="est {"ok" if ok else "ru"}">{"Confirmado" if ok else "Sin confirmar"}</span><h3>{e(f["titulo"])}</h3>'
+                 f'<p>{e(f["resumen"])}</p><small>{e(f.get("origen", ""))}{vol}</small><div class="med">{enlaces}</div></article>')
+    return (f'<section class="sec" id="chismes" style="--a:#d6336c"><header><h2>Chismes y rumores</h2><span>Lo que se comenta ahora · se marca "Sin confirmar" lo que no respaldan al menos 2 medios</span></header>'
+            f'<div class="grid chis">{tarj}</div></section>')
+
+
 def estado_fuentes():
     try:
         d = json.load(open(os.path.join(BASE, "datos", "estado.json"), encoding="utf-8"))
@@ -281,7 +300,7 @@ def main():
                f'<div class="lat"><aside class="rank"><h2>Lo más cubierto</h2><ol>'
                + "".join(f'<li id="n-{nid(n)}"><span class="num">{i + 1}</span><div><b><a href="#n-{nid(n)}">{e(n["titulo"])}</a></b><small>{n["pop"]} medios {tiempo(n)}</small>{articulo(n)}</div></li>'
                          for i, n in enumerate(mas_cubiertas))
-               + "</ol></aside></div></section>" + tendencias())
+               + "</ol></aside></div></section>" + tendencias() + chismes())
     secs, nav = [], []
     for clave, nombre, color in SECC:
         its = [n for n in orden if n["ambito"] == clave and id(n) not in usados]
@@ -390,6 +409,10 @@ nav a:hover{border-color:var(--a);color:var(--a)}nav a i{font-style:normal;color
 .gotas{position:absolute;inset:0;overflow:hidden;pointer-events:none}.gotas i{position:absolute;top:-16px;width:2px;height:14px;border-radius:2px;background:linear-gradient(transparent,rgba(130,180,255,.8));animation:cae .9s linear infinite}
 @keyframes cae{to{transform:translateY(var(--hh,200px))}}
 .lat{display:flex;flex-direction:column;gap:20px}.lat .rank{flex:1}.twb{margin:22px 0 0;background:var(--sf);border-radius:14px;padding:14px 20px 8px;box-shadow:var(--sh);border-top:3px solid #1d9bf0}.twb header{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px;margin-bottom:6px}.twb h2{font:700 21px var(--fd);margin:0}.twb header span{font-size:11.5px;color:var(--mu)}.twl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px}.twl li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--ln);align-items:flex-start}.twl .num{flex:0 0 24px;height:24px;border-radius:50%;background:#1d9bf0;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;margin-top:1px}.twl b{font:600 14px/1.3 var(--fb);display:block}.twl a{color:inherit;text-decoration:none}.twl a:hover{text-decoration:underline}.twl small{color:var(--mu);font-size:11.5px}.twl em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-style:normal;color:var(--mu);font-size:12.5px;line-height:1.35;margin-top:1px}.twl em.sc{opacity:.55}
+.chi{background:var(--sf);border-radius:14px;padding:14px 16px;box-shadow:var(--sh);border-top:3px solid #d6336c;display:flex;flex-direction:column;gap:6px}
+.chi h3{font:700 16px/1.3 var(--fd);margin:0}.chi p{margin:0;font-size:13.5px;line-height:1.45;text-align:justify}.chi small{color:var(--mu);font-size:11.5px}
+.chi .med{font-size:12px}.chi .med a{color:inherit;opacity:.8}.est{align-self:flex-start;font:700 10.5px var(--fb);text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:99px}
+.est.ok{background:#2f9e4433;color:#2f9e44}.est.ru{background:#f0820033;color:#e67700}
 .rank.tw{border-top-color:#1d9bf0}.rank.tw .num{background:#1d9bf0;color:#fff}.rank.tw li{cursor:default}.rank.tw em{display:block;font-style:normal;color:var(--mu);font-size:12.5px;margin-top:2px;line-height:1.35}.rank.tw em.sc{opacity:.6}.rank .fuente{margin:8px 0 0;font-size:11px;color:var(--mu)}.rank.tw a{color:inherit;text-decoration:none}.rank.tw a:hover{text-decoration:underline}
 .x{position:absolute;top:10px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:26px;cursor:pointer;z-index:2}
 @media(max-width:1060px){.top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.lat{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}}
