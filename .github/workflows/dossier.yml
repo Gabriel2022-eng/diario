@@ -40,11 +40,25 @@ jobs:
       - name: Dependencias
         run: pip install cryptography pillow
 
+      # Las notas de corridas anteriores se conservan 24 h: el archivo viaja en la caché privada de Actions (no en el repositorio público)
+      - name: Recuperar notas de las últimas 24 h
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: archivo-${{ github.run_id }}
+          restore-keys: archivo-
+
       - name: Buscar, redactar y cifrar
         env:
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
           DIARIO_CLAVE: ${{ secrets.DIARIO_CLAVE }}
         run: python diario.py
+
+      - name: Guardar notas para la próxima corrida
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: archivo-${{ github.run_id }}
 
       - uses: actions/configure-pages@v5
 

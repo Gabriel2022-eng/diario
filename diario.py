@@ -545,6 +545,40 @@ def chismes(nombres_x):
     return salida[:12]
 
 
+ARCHIVO = os.path.join(BASE, "cache", "archivo.json")
+VIDA_H = 24  # cada nota queda en la página 24 horas desde que se cargó
+
+
+def fusionar_24h(nuevas):
+    """Las notas de corridas anteriores siguen publicadas hasta cumplir VIDA_H horas. Si una nota nueva cuenta la misma historia (comparten alguna fuente), reemplaza a la vieja."""
+    ahora = datetime.datetime.now(datetime.timezone.utc)
+    for n in nuevas:
+        n["cargada"] = ahora.isoformat()
+    try:
+        previas = json.load(open(ARCHIVO, encoding="utf-8"))
+    except Exception:
+        previas = []
+    urls_nuevas = {n["url"] for n in nuevas} | {f["url"] for n in nuevas for f in n["fuentes"]}
+    conservadas = []
+    for p in previas:
+        try:
+            edad = ahora - datetime.datetime.fromisoformat(p["cargada"])
+        except Exception:
+            continue
+        if edad >= datetime.timedelta(hours=VIDA_H) or ({p["url"]} | {f["url"] for f in p.get("fuentes", [])}) & urls_nuevas:
+            continue
+        conservadas.append(p)
+    salida = []
+    for amb in AMBITOS:  # las nuevas siempre entran; las viejas completan hasta el doble del cupo de la sección
+        nuevas_amb = [n for n in nuevas if n["ambito"] == amb]
+        viejas = sorted((p for p in conservadas if p["ambito"] == amb), key=lambda p: (p["pop"], p["cargada"]), reverse=True)
+        salida += nuevas_amb + viejas[: max(0, CUPO[amb] * 2 - len(nuevas_amb))]
+    log(f"notas: {len(nuevas)} nuevas + {len(salida) - len(nuevas)} de corridas anteriores (últimas {VIDA_H} h)")
+    os.makedirs(os.path.dirname(ARCHIVO), exist_ok=True)
+    json.dump(salida, open(ARCHIVO, "w", encoding="utf-8"), ensure_ascii=False)
+    return salida
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sin-nemotron", action="store_true")
@@ -618,6 +652,7 @@ def main():
         noticias.append({"titulo": t["titulo"], "resumen": t["bajada"], "parrafos": t["parrafos"], "contraste": t["contraste"],
                          "url": principal["url"], "categoria": t["categoria"], "ambito": t["ambito"], "medio": ", ".join(t["medios"]),
                          "pop": t["pop"], "fecha": max(n["fecha"] for n in notas).isoformat(), "fuentes": [{"medio": n["fuente"], "url": n["url"]} for n in notas]})
+    noticias = fusionar_24h(noticias)
     textos = {}
     for t in elegidos:
         n0 = t["notas"][0]
