@@ -11,7 +11,7 @@ Flujo (todo local salvo las llamadas a modelos):
 
 Uso: python diario.py [--sin-nemotron] [--sin-control]
 """
-import argparse, datetime, email.utils, glob, html, json, os, re, shutil, subprocess, sys, tempfile, time, threading
+import argparse, collections, datetime, email.utils, glob, html, json, os, re, shutil, subprocess, sys, tempfile, time, threading
 import urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -526,6 +526,9 @@ def tendencias_x():
     return [{"nombre": tr["nombre"], "vol": tr["vol"], "razon": tr.get("razon", "")} for tr in lista]
 
 
+NOMBRES_COMUNES = {"mile", "gobi", "arge", "javi", "casa", "rosa", "pres", "naci", "asunto:"}  # primeras 4 letras; aparecen en casi todos los rumores
+
+
 def chismes(nombres_x):
     """Chismes y rumores del momento sin pagar APIs: lo más buscado en Google Trends AR + tendencias de X, cruzados con titulares de medios.
     Un tema figura como confirmado solo si 2 o más medios distintos lo afirman; si no, queda como rumor/sin confirmar."""
@@ -563,16 +566,22 @@ def chismes(nombres_x):
     prompt = ("Sos editor de la sección de RUMORES de un diario argentino. Solo interesan rumores y versiones sin confirmar sobre política, gobierno, economía, empresas, justicia, "
               "medidas, cambios de gabinete, conflictos gremiales o institucionales de ARGENTINA. DESCARTÁ: farándula, espectáculos, vida de famosos, deportes y fichajes, otros países, "
               "y las noticias ya confirmadas y consumadas (un hecho ocurrido no es un rumor). Para cada tema (formato indice|tema|titulares con su medio) decidí si encaja. "
-              'Respondé únicamente un array JSON con SOLO los temas que encajan: [{"i":0,"titulo":"título corto","resumen":"1-2 frases con lo que dicen los titulares, '
+              'Respondé únicamente un array JSON con SOLO los temas que encajan: [{"i":0,"asunto":"tema de fondo en 1-3 palabras, igual para todos los que hablen de lo mismo","titulo":"título corto","resumen":"1-2 frases con lo que dicen los titulares, '
               'sin afirmar como hecho lo que es versión; usá \'se dice\', \'según\'","confirmado":false}]. confirmado=true solo si al menos dos titulares de medios distintos afirman el mismo hecho. '
-              "Si dos temas son el mismo hecho, devolvé solo uno. Usá SOLO los titulares; no inventes datos, nombres ni cifras. Si ninguno encaja, respondé [].\n\n" + lineas)
-    salida, vistos = [], set()
+              "Si dos temas son el mismo hecho, devolvé solo uno, y no más de 2 sobre el mismo asunto. Usá SOLO los titulares; no inventes datos, nombres ni cifras. Si ninguno encaja, respondé [].\n\n" + lineas)
+    salida, vistos, por_asunto = [], set(), collections.Counter()
+    propios = {w[:4].lower() for c in cand for t in [c["tema"]] + [n["titulo"] for n in c["notas"]] for w in re.findall(r"(?<=[a-záéíóúñ,] )[A-ZÁÉÍÓÚÑ][\wáéíóúñ]{3,}", t)} - NOMBRES_COMUNES
     try:
         for r in json_de(nemotron(prompt, 4000)):
             i = int(r["i"])
             c = cand[i]
             if i in vistos or not limpiar(r.get("resumen", "")):
                 continue
+            nombres = {w[:4].lower() for w in re.findall(r"\w{4,}", limpiar(r.get("titulo", "")) + " " + c["tema"])} & propios  # "Cuba", "cubanos" y "cubana" cuentan como lo mismo
+            nombres.add("asunto:" + str(r.get("asunto", "")).strip().lower())
+            if any(por_asunto[x] >= 2 for x in nombres):  # como máximo 2 rumores por asunto o protagonista
+                continue
+            por_asunto.update(nombres)
             vistos.add(i)
             medios = {n["medio"] for n in c["notas"] if n["medio"]}
             ok = bool(r.get("confirmado")) and len(medios) >= 2
@@ -588,7 +597,57 @@ ARCHIVO = os.path.join(BASE, "cache", "archivo.json")
 VIDA_H = 24  # cada nota queda en la página 24 horas desde que se cargó
 
 
-def fusionar_24h(nuevas):
+def unificar_repetidas(noticias):
+    """Junta las notas que cuentan el mismo hecho aunque vengan de corridas o secciones distintas. Queda la mejor redactada, con las fuentes de todas."""
+    lineas = "\n".join(f'{i}|{n["titulo"]}|{n["resumen"][:160]}' for i, n in enumerate(noticias))
+    prompt = ("Sos editor de un diario. Recibís las notas de la página (formato indice|titulo|resumen). Encontrá las REPETIDAS: las que informan el MISMO hecho concreto y dejarían "
+              "al lector con la sensación de leer dos veces lo mismo. NO juntes notas que solo comparten tema, protagonista o contexto: el hecho principal, la reacción de una persona, "
+              "el efecto en los mercados y el análisis de un experto son notas distintas. Ante la duda, no las juntes. "
+              "Respondé únicamente un array JSON con los grupos de 2 o más índices: [[0,7],[3,9,12]]. Si no hay repetidas: [].\n\n" + lineas)
+    try:
+        grupos = json_de(nemotron(prompt, 3000))
+    except Exception as ex:
+        log("Unificación de repetidas omitida:", str(ex)[:100])
+        return noticias
+    K = [claves({"titulo": n["titulo"], "desc": n["resumen"]}) for n in noticias]
+    pares = {(min(a, b), max(a, b)) for g in grupos if isinstance(g, list) for ids in [[int(x) for x in g if str(x).isdigit() and int(x) < len(noticias)][:12]] for a in ids for b in ids if a != b}
+    pares |= {(a, b) for a in range(len(K)) for b in range(a + 1, len(K)) if len(K[a] & K[b]) >= 5}  # muy parecidas aunque el modelo no las haya visto
+    pares = sorted(p for p in pares if len(K[p[0]] & K[p[1]]) >= 2)[:150]
+    if not pares:
+        return noticias
+    # Segunda pasada, par por par: la primera tiende a juntar de más (p. ej. fallecimientos de personas distintas)
+    ficha = lambda n: f'«{n["titulo"]}. {(n["resumen"] + " " + " ".join(n["parrafos"]))[:330]}»'
+    def verificar(tanda):
+        prompt = ("Verificador estricto. Para cada par de notas decidí si informan EXACTAMENTE el mismo suceso: mismos protagonistas, mismo lugar y mismo hecho. "
+                  "Son DISTINTAS si hablan de personas distintas (dos fallecimientos, dos accidentes), si una cuenta el hecho y la otra la reacción de alguien, sus efectos o un análisis. "
+                  'Ante la duda, false. Respondé únicamente un array JSON: [{"p":0,"mismo":true}]\n\n'
+                  + "\n".join(f"{k}| A: {ficha(noticias[a])} | B: {ficha(noticias[b])}" for k, (a, b) in enumerate(tanda)))
+        r = con_reintento(lambda: json_de(nemotron(prompt, 3000))) or []
+        return [tanda[int(x["p"])] for x in r if isinstance(x, dict) and x.get("mismo") is True and str(x.get("p")).isdigit() and int(x["p"]) < len(tanda)]
+    with ThreadPoolExecutor(4) as ex:
+        iguales = {p for r in ex.map(verificar, [pares[k:k + 15] for k in range(0, len(pares), 15)]) for p in r}
+    orden = sorted(range(len(noticias)), key=lambda i: (bool(noticias[i]["parrafos"]), noticias[i]["pop"], noticias[i].get("cargada", "")), reverse=True)
+    fuera = set()
+    for mejor in orden:  # cada repetida se suma a la mejor nota con la que fue verificada; sin encadenar parecidos
+        if mejor in fuera:
+            continue
+        n = noticias[mejor]
+        for i in orden:
+            if i == mejor or i in fuera or (min(i, mejor), max(i, mejor)) not in iguales:
+                continue
+            fuera.add(i)
+            log(f"  repetida: {noticias[i]['titulo'][:70]} -> {n['titulo'][:70]}")
+            vistas = {f["url"] for f in n["fuentes"]}
+            n["fuentes"] += [f for f in noticias[i]["fuentes"] if f["url"] not in vistas]
+            if n["ambito"] == "nacional":  # la sección más específica gana
+                n["ambito"] = noticias[i]["ambito"]
+            medios = sorted({f["medio"] for f in n["fuentes"]})
+            n["medio"], n["pop"] = ", ".join(medios), len(medios)
+    log(f"repetidas unificadas: {len(fuera)}")
+    return [n for i, n in enumerate(noticias) if i not in fuera]
+
+
+def fusionar_24h(nuevas, unificar=True):
     """Las notas de corridas anteriores siguen publicadas hasta cumplir VIDA_H horas. Si una nota nueva cuenta la misma historia (comparten alguna fuente), reemplaza a la vieja."""
     ahora = datetime.datetime.now(datetime.timezone.utc)
     for n in nuevas:
@@ -613,6 +672,8 @@ def fusionar_24h(nuevas):
         viejas = sorted((p for p in conservadas if p["ambito"] == amb), key=lambda p: (p["pop"], p["cargada"]), reverse=True)
         salida += nuevas_amb + viejas[: max(0, CUPO[amb] * 2 - len(nuevas_amb))]
     log(f"notas: {len(nuevas)} nuevas + {len(salida) - len(nuevas)} de corridas anteriores (últimas {VIDA_H} h)")
+    if unificar:
+        salida = unificar_repetidas(salida)
     os.makedirs(os.path.dirname(ARCHIVO), exist_ok=True)
     json.dump(salida, open(ARCHIVO, "w", encoding="utf-8"), ensure_ascii=False)
     return salida
@@ -642,7 +703,6 @@ def main():
 
     with ThreadPoolExecutor(4) as ex:
         temas = [t for r in ex.map(agr, buckets.items()) for t in r]
-    import collections
     log("grupos por ámbito:", dict(collections.Counter(t["ambito"] for t in temas)))
     for t in temas:
         t["medios"] = sorted({n["fuente"] for n in t["notas"]})
@@ -699,7 +759,7 @@ def main():
         noticias.append({"titulo": t["titulo"], "resumen": t["bajada"], "parrafos": t["parrafos"], "contraste": t["contraste"],
                          "url": principal["url"], "categoria": t["categoria"], "ambito": t["ambito"], "medio": ", ".join(t["medios"]),
                          "pop": t["pop"], "fecha": max(n["fecha"] for n in notas).isoformat(), "fuentes": [{"medio": n["fuente"], "url": n["url"]} for n in notas]})
-    noticias = fusionar_24h(noticias)
+    noticias = fusionar_24h(noticias, unificar=not a.sin_nemotron)
     textos = {}
     for t in elegidos:
         n0 = t["notas"][0]
