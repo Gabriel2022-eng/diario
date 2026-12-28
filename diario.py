@@ -220,7 +220,8 @@ def nemotron(prompt, max_tokens=4000, timeout=75):
     if time.time() - INICIO > PRESUPUESTO_S:
         raise RuntimeError("presupuesto de tiempo agotado")
     for espera in (15, 40, 90, None):  # el plan gratuito limita las llamadas por minuto (HTTP 429)
-        body = json.dumps({"model": modelo_activo, "max_tokens": max_tokens, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False},
+        modelo = modelo_activo  # otro hilo puede cambiarlo durante la llamada
+        body = json.dumps({"model": modelo, "max_tokens": max_tokens, "temperature": 0.2, "chat_template_kwargs": {"enable_thinking": False},
                            "messages": [{"role": "user", "content": prompt}]}).encode()
         req = urllib.request.Request(NVIDIA + "/chat/completions", data=body,
                                      headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
@@ -230,14 +231,20 @@ def nemotron(prompt, max_tokens=4000, timeout=75):
                 raise RuntimeError("Nemotron devolvió contenido vacío")
             return contenido
         except urllib.error.HTTPError as ex:
+            if ex.code in (403, 404, 410) and modelo != MODELO_RESPALDO:  # NVIDIA retiró el modelo o la cuenta ya no lo tiene
+                if modelo_activo != MODELO_RESPALDO:
+                    log(f"{modelo} no está disponible (HTTP {ex.code}): se usa {MODELO_RESPALDO} el resto de la corrida")
+                    modelo_activo = MODELO_RESPALDO
+                continue
             if ex.code not in (429, 502, 503) or espera is None:
                 raise
             time.sleep(espera)
         except (TimeoutError, urllib.error.URLError):
-            if modelo_activo == MODELO_RESPALDO:
+            if modelo == MODELO_RESPALDO:
                 raise
-            log(f"{modelo_activo} no respondió en {timeout}s: se usa {MODELO_RESPALDO} el resto de la corrida")
+            log(f"{modelo} no respondió en {timeout}s: se usa {MODELO_RESPALDO} el resto de la corrida")
             modelo_activo = MODELO_RESPALDO
+    raise RuntimeError("sin respuesta de los modelos")
 
 
 def con_reintento(fn, veces=2):
@@ -639,7 +646,12 @@ def main():
                     t["medios"] = sorted({n["fuente"] for n in t["notas"]})
                     t["pop"] = len(t["medios"])
     elegidos = [t for t in elegidos if not t.get("descartar")]
-    log(f"notas redactadas: {len(elegidos)}")
+    propias = sum(1 for t in elegidos if t.get("usadas"))  # "usadas" solo existe si el modelo escribió la nota
+    log(f"notas: {len(elegidos)}; redactadas por el modelo: {propias} ({modelo_activo})")
+    if elegidos and not propias and not a.sin_nemotron:  # antes se publicaban los textos originales y la corrida figuraba como exitosa
+        if os.environ.get("GITHUB_ACTIONS"):
+            print("::error title=Dossier sin redacción::El modelo no redactó ninguna nota (revisar NVIDIA_API_KEY y los modelos). No se publica.")
+        sys.exit("El modelo no redactó ninguna nota; no se publica.")
     elegidos = validar_secciones(elegidos)
     if not a.sin_haiku:
         elegidos = control_editorial(elegidos)
