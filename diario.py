@@ -21,7 +21,7 @@ UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
 NVIDIA = os.environ.get("NEMOTRON_BASE", "https://integrate.api.nvidia.com/v1").rstrip("/")
 # Orden de preferencia. El último queda como red de seguridad.
 MODELOS = [m for m in os.environ.get("DIARIO_MODELOS", "").split(",") if m] or [
-    "moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash", "nvidia/nemotron-3-ultra-550b-a55b", "qwen/qwen4-35b-a3b", "nvidia/nemotron-3.5-super-vl-120b-a12b"]
+    "moonshotai/kimi-k3.1-pro", "z-ai/glm-5.3-flash", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nemotron-3.5-super-vl-120b-a12b", "qwen/qwen4-35b-a3b"]
 CLAUDE = os.path.expanduser(r"~\.local\bin\claude.exe")
 VENTANA_H = 36
 POR_FUENTE = 14  # candidatas por medio que entran al agrupamiento
