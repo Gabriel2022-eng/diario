@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 40
     environment:
       name: github-pages
-      url: ${{ steps.despliegue.outputs.page_url }}
+      url: ${{ steps.despliegue.outputs.page_url || steps.reintento.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -68,6 +68,17 @@ jobs:
 
       - name: Publicar en GitHub Pages
         id: despliegue
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+
+      # A veces GitHub todavía no lista el paquete recién subido ("No artifacts named github-pages"): se espera y se reintenta una vez
+      - name: Esperar antes de reintentar
+        if: steps.despliegue.outcome == 'failure'
+        run: sleep 45
+
+      - name: Publicar en GitHub Pages (reintento)
+        id: reintento
+        if: steps.despliegue.outcome == 'failure'
         uses: actions/deploy-pages@v4
 
       # Auditoría diaria de Haiku: solo a las 11:00 de Argentina (14:00 UTC) o a pedido. Solo lee y reporta.
