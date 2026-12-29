@@ -290,6 +290,35 @@ def _consultar(modelo, prompt, max_tokens, timeout):
     return json.load(urllib.request.urlopen(req, timeout=timeout))["choices"][0]["message"].get("content")
 
 
+CONTROL = os.environ.get("DIARIO_CONTROL", "qwen/qwen4-35b-a3b")  # el control lo hace siempre otro modelo que el que redacta
+CONTROL_S = 420  # tope de espera total para el modelo de control, que suele estar saturado
+_ultimo = threading.local()  # modelo que contestó la última consulta de cada hilo
+CONTROLES = collections.Counter()  # tandas controladas por cada modelo
+_control = {"desde": None}
+
+
+def controlar(prompt, max_tokens=3000):
+    """Consulta de control (devuelve la lista JSON): siempre primero a CONTROL; si no contesta, la hace el modelo que redacta para que nada salga sin control."""
+    with _candado:
+        _control["desde"] = _control["desde"] or time.time()
+    for intento in range(2):
+        resta = CONTROL_S - (time.time() - _control["desde"])
+        if resta < 20:
+            break
+        try:
+            res = json_de(_consultar(CONTROL, prompt, max_tokens, min(180, resta)) or "")
+            CONTROLES[CONTROL] += 1
+            return res
+        except Exception as ex:
+            log(f"  control con {CONTROL}, intento {intento + 1}: {str(ex)[:80]}")
+            if getattr(ex, "code", None) in (403, 404, 410):
+                break
+            time.sleep(5)
+    res = json_de(nemotron(prompt, max_tokens))
+    CONTROLES[_ultimo.modelo] += 1
+    return res
+
+
 def sondear_modelos(timeout=40):
     """Al empezar, prueba todos los modelos a la vez y deja solo los que contestan (los gratuitos suelen estar saturados o retirados)."""
     def probar(m):
@@ -321,6 +350,7 @@ def nemotron(prompt, max_tokens=4000, timeout=75):
             contenido = _consultar(modelo, prompt, max_tokens, timeout)
             if not contenido:
                 raise RuntimeError(f"{modelo} devolvió contenido vacío")
+            _ultimo.modelo = modelo
             return contenido
         except urllib.error.HTTPError as ex:
             if ex.code in (403, 404, 410):  # NVIDIA retiró el modelo o la cuenta ya no lo tiene
@@ -473,6 +503,7 @@ def redactar(tema):
               'Respondé únicamente un objeto JSON: {"titulo":"título propio, distinto a los de las fuentes","bajada":"1-2 frases",'
               '"parrafos":["...","..."],"contraste":"diferencias entre fuentes o cadena vacía","fuentes_usadas":[1,2]}\n\n' + "\n\n".join(bloques))
     r = con_reintento(lambda: json_de(nemotron(prompt, 3500), "{"))
+    modelo = getattr(_ultimo, "modelo", "")
     n0 = notas[0]
     original = {"titulo": aoracion(n0["titulo"]), "bajada": n0["desc"][:240], "parrafos": [], "contraste": ""} if n0["desc"] else {"descartar": True}
     if not r or not (r.get("parrafos") or (poco and r.get("bajada"))):
@@ -488,12 +519,7 @@ def redactar(tema):
     usadas = [int(x) - 1 for x in r.get("fuentes_usadas", []) if str(x).isdigit() and 1 <= int(x) <= len(notas)]
     return {"titulo": aoracion(r.get("titulo", "")) or aoracion(n0["titulo"]), "bajada": limpiar(r.get("bajada", "")),
             "parrafos": [limpiar(p) for p in r.get("parrafos", []) if limpiar(p)], "contraste": limpiar(r.get("contraste", "")),
-            "usadas": usadas or [0]}
-
-
-def revisor(prompt):
-    """Control editorial con Nemotron (sin Claude ni claves de Anthropic)."""
-    return nemotron(prompt, 3000)
+            "usadas": usadas or [0], "modelo": modelo}
 
 
 CRITERIOS = {
@@ -505,19 +531,27 @@ CRITERIOS = {
 }
 
 
+def por_tandas(prompt, lineas, que, tam=25):
+    """Manda a controlar las líneas en tandas simultáneas y junta las respuestas; una tanda que falla no arrastra a las demás."""
+    def una(tanda):
+        try:
+            return [r for r in controlar(prompt + "\n".join(tanda)) if isinstance(r, dict) and str(r.get("i", "")).isdigit()]
+        except Exception as ex:
+            log(f"{que}: una tanda quedó sin control:", str(ex)[:100])
+            return []
+    with ThreadPoolExecutor(4) as ex:
+        return [r for res in ex.map(una, [lineas[k:k + tam] for k in range(0, len(lineas), tam)]) for r in res]
+
+
 def validar_secciones(temas):
     """Segunda verificación: una nota se queda en su sección solo si cumple el criterio de esa sección."""
     sujetos = [(i, t) for i, t in enumerate(temas) if t["ambito"] in CRITERIOS]
     if not sujetos:
         return temas
-    lineas = "\n".join(f'{i}|{CRITERIOS[t["ambito"]]}|{t["titulo"]}|{t["bajada"][:160]}' for i, t in sujetos)
     prompt = ("Sos un verificador estricto. Para cada nota (formato indice|criterio de la sección|titulo|bajada) respondé si la nota CUMPLE el criterio: "
-              "ok true solo si el tema principal de la nota es ese; ante la duda, false. Respondé únicamente un array JSON: [{\"i\":0,\"ok\":true}]\n\n" + lineas)
-    try:
-        veredicto = {int(r["i"]): bool(r.get("ok")) for r in json_de(nemotron(prompt, 3500))}
-    except Exception as ex:
-        log("Validación de secciones omitida:", str(ex)[:100])
-        return temas
+              "ok true solo si el tema principal de la nota es ese; ante la duda, false. Respondé únicamente un array JSON: [{\"i\":0,\"ok\":true}]\n\n")
+    lineas = [f'{i}|{CRITERIOS[t["ambito"]]}|{t["titulo"]}|{t["bajada"][:160]}' for i, t in sujetos]
+    veredicto = {int(r["i"]): bool(r.get("ok")) for r in por_tandas(prompt, lineas, "Validación de secciones")}
     quitar = {i for i, ok in veredicto.items() if not ok}
     if quitar:
         log(f"Validación: {len(quitar)} notas fuera de su sección: " + "; ".join(temas[i]["titulo"][:45] for i in sorted(quitar)))
@@ -532,13 +566,9 @@ def control_editorial(temas):
     """El control revisa las notas redactadas contra el extracto de las fuentes: corrige la bajada o descarta."""
     prompt = ("Sos el editor responsable. Revisá estas notas (indice|titulo propio|bajada|extracto de la fuente). Marcá SOLO las defectuosas: "
               "que afirmen datos claramente ausentes de la fuente o copien textual; NO descartes por no poder verificar con un extracto corto. "
-              'Respondé únicamente un array JSON: corregir {"i":0,"bajada":"nueva"}, descartar {"i":0,"descartar":true}; todo bien: [].\n\n'
-              + "\n".join(f'{i}|{t["titulo"]}|{t["bajada"]}|{(t["notas"][0].get("texto") or t["notas"][0]["desc"])[:700]}' for i, t in enumerate(temas)))
-    try:
-        cambios = json_de(revisor(prompt))
-    except Exception as ex:
-        log("Control editorial omitido:", str(ex)[:120])
-        return temas
+              'Respondé únicamente un array JSON: corregir {"i":0,"bajada":"nueva"}, descartar {"i":0,"descartar":true}; todo bien: [].\n\n')
+    lineas = [(f'{i}|{t["titulo"]}|{t["bajada"]}|{(t["notas"][0].get("texto") or t["notas"][0]["desc"])[:700]}').replace("\n", " ") for i, t in enumerate(temas)]
+    cambios = por_tandas(prompt, lineas, "Control editorial")
     quitar = set()
     for c in cambios:
         i = int(c.get("i", -1))
@@ -844,6 +874,8 @@ def main():
     os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
     json.dump(textos, open(os.path.join(BASE, "datos", "fuentes.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({k: v for k, v in ESTADO.items() if not k.startswith(("Tema", "Local"))}, open(os.path.join(BASE, "datos", "estado.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump({"redaccion": dict(collections.Counter(t["modelo"] for t in elegidos if t.get("usadas") and t.get("modelo"))), "control": dict(CONTROLES)},
+              open(os.path.join(BASE, "datos", "modelos.json"), "w", encoding="utf-8"))
     tx = []
     try:
         tx = tendencias_x()

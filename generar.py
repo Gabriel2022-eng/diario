@@ -21,7 +21,7 @@ e = lambda s: html.escape(str(s or ""), quote=True)
 def cargar():
     items, fuentes, faltan = [], [], []
     for p in sorted(glob.glob(os.path.join(BASE, "datos", "*.json"))):
-        if os.path.basename(p) in ("fuentes.json", "tendencias.json", "estado.json", "chismes.json"):
+        if os.path.basename(p) in ("fuentes.json", "tendencias.json", "estado.json", "chismes.json", "modelos.json"):
             continue
         try:
             d = json.load(open(p, encoding="utf-8"))
@@ -187,6 +187,23 @@ def estado_fuentes():
     return f'<p class="pie" style="margin-top:-30px;border:0">Fuentes leídas: {ok}.' + (f" Sin respuesta: {caidas}." if caidas else "") + "</p>"
 
 
+MODELOS = {"moonshotai/kimi-k3.1-pro": "Kimi K3.1 Pro", "z-ai/glm-5.3-flash": "GLM-5.3 Flash", "nvidia/nemotron-3-ultra-550b-a55b": "Nemotron 3 Ultra",
+           "nvidia/nemotron-3.5-super-vl-120b-a12b": "Nemotron 3.5 Super", "qwen/qwen4-35b-a3b": "Qwen4 35B"}
+
+
+def modelos():
+    """Qué modelo redactó y cuál controló esta edición."""
+    try:
+        d = json.load(open(os.path.join(BASE, "datos", "modelos.json"), encoding="utf-8"))
+    except Exception:
+        return ""
+    def lista(c, uno, varios):
+        return ", ".join(f"{e(MODELOS.get(m, m.split('/')[-1]))} ({v} {uno if v == 1 else varios})" for m, v in sorted(c.items(), key=lambda x: -x[1]))
+    red, con = lista(d.get("redaccion", {}), "nota nueva", "notas nuevas"), lista(d.get("control", {}), "tanda", "tandas")
+    partes = ([f"Redactó: {red}"] if red else []) + ([f"Controló: {con}"] if con else [])
+    return f'<p class="modelos">{" · ".join(partes)}</p>' if partes else ""
+
+
 def hace(iso):
     try:
         t = datetime.datetime.fromisoformat(iso)
@@ -313,7 +330,7 @@ def main():
     h = ahora.hour
     saludo = "Buen día" if h < 12 else ("Buenas tardes" if h < 20 else "Buenas noches")
     page = (TEMPLATE.replace("{{SALUDO}}", saludo).replace("{{FECHA}}", fecha).replace("{{HORA}}", ahora.strftime("%H:%M"))
-            .replace("{{NVIDIA}}", bicho("n", "#76b900", "#ffd400") + paraguas("#4f7f00")).replace("{{CLAUDE}}", bicho("c", "#d97757", "#f2f3f5") + paraguas("#b4532f")).replace("{{ESTADO}}", estado_fuentes()).replace("{{CINTA}}", dolar()).replace("{{CLIMA}}", clima()).replace("{{TOTAL}}", str(len(items))).replace("{{NAV}}", "".join(nav)).replace("{{TOP}}", top)
+            .replace("{{NVIDIA}}", bicho("n", "#76b900", "#ffd400") + paraguas("#4f7f00")).replace("{{CLAUDE}}", bicho("c", "#d97757", "#f2f3f5") + paraguas("#b4532f")).replace("{{ESTADO}}", estado_fuentes()).replace("{{MODELOS}}", modelos()).replace("{{CINTA}}", dolar()).replace("{{CLIMA}}", clima()).replace("{{TOTAL}}", str(len(items))).replace("{{NAV}}", "".join(nav)).replace("{{TOP}}", top)
             .replace("{{SECCIONES}}", "".join(secs)).replace("{{AVISO}}", aviso))
     open(os.path.join(BASE, "index.html"), "w", encoding="utf-8").write(page)
     print(f"index.html: {len(items)} notas de {len(fuentes)} fuentes")
@@ -419,7 +436,7 @@ nav a:hover{border-color:var(--a);color:var(--a)}nav a i{font-style:normal;color
 @media(max-width:720px){.herr input{width:110px}.top{grid-template-columns:minmax(0,1fr)}.grid .c:first-child:not(.sinimg){grid-column:auto}.cab input{width:100%}.w{padding:0 14px}}
 </style><script>try{var tm=localStorage.getItem('tema');if(tm)document.documentElement.dataset.tema=tm}catch(x){}</script></head><body><div class="w">
 {{CINTA}}
-<header class="cab"><div class="juego" id="juego" aria-hidden="true"><div class="pj" id="pj1">{{NVIDIA}}<span>NVIDIA</span></div><svg class="aro" id="aro" width="104" height="146" viewBox="0 0 80 112"><g class="red"><path d="M10 40L21 66M20 42L25 67M30 43L30 68M40 42L35 67M50 40L39 66" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/><path d="M12 49Q30 54 48 49M15 58Q30 62 45 58" stroke="#fff" stroke-width=".9" fill="none" opacity=".85"/></g><rect x="62" y="0" width="7" height="50" rx="2.5" fill="#f2f2f2" stroke="#8a8a8a" stroke-width="1"/><rect x="63.5" y="26" width="4" height="12" fill="#e4572e"/><rect x="50" y="36" width="13" height="4.5" rx="1.5" fill="#e4572e"/><ellipse cx="30" cy="38" rx="22" ry="5" fill="none" stroke="#e4572e" stroke-width="3.2"/></svg><div class="marc" id="marc">NVIDIA 0 · 0 CLAUDE</div><div class="pel" id="pel"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="#3776ab"><rect x="2" y="2" width="14" height="10" rx="3.2"/><rect x="2" y="8" width="8" height="8" rx="3"/></g><g fill="#ffd43b"><rect x="8" y="12" width="14" height="10" rx="3.2"/><rect x="14" y="8" width="8" height="8" rx="3"/></g><circle cx="6.2" cy="5.4" r="1.1" fill="#fff"/><circle cx="17.8" cy="18.6" r="1.1" fill="#fff"/></svg></div><div class="pj" id="pj2">{{CLAUDE}}<span>Claude Code</span></div></div><div><h1>Dossier</h1><p>{{SALUDO}} · {{FECHA}} · actualizado {{HORA}} · {{TOTAL}} notas redactadas a partir de varios medios argentinos</p></div>
+<header class="cab"><div class="juego" id="juego" aria-hidden="true"><div class="pj" id="pj1">{{NVIDIA}}<span>NVIDIA</span></div><svg class="aro" id="aro" width="104" height="146" viewBox="0 0 80 112"><g class="red"><path d="M10 40L21 66M20 42L25 67M30 43L30 68M40 42L35 67M50 40L39 66" stroke="#fff" stroke-width="1" fill="none" opacity=".85"/><path d="M12 49Q30 54 48 49M15 58Q30 62 45 58" stroke="#fff" stroke-width=".9" fill="none" opacity=".85"/></g><rect x="62" y="0" width="7" height="50" rx="2.5" fill="#f2f2f2" stroke="#8a8a8a" stroke-width="1"/><rect x="63.5" y="26" width="4" height="12" fill="#e4572e"/><rect x="50" y="36" width="13" height="4.5" rx="1.5" fill="#e4572e"/><ellipse cx="30" cy="38" rx="22" ry="5" fill="none" stroke="#e4572e" stroke-width="3.2"/></svg><div class="marc" id="marc">NVIDIA 0 · 0 CLAUDE</div><div class="pel" id="pel"><svg viewBox="0 0 24 24" width="24" height="24"><g fill="#3776ab"><rect x="2" y="2" width="14" height="10" rx="3.2"/><rect x="2" y="8" width="8" height="8" rx="3"/></g><g fill="#ffd43b"><rect x="8" y="12" width="14" height="10" rx="3.2"/><rect x="14" y="8" width="8" height="8" rx="3"/></g><circle cx="6.2" cy="5.4" r="1.1" fill="#fff"/><circle cx="17.8" cy="18.6" r="1.1" fill="#fff"/></svg></div><div class="pj" id="pj2">{{CLAUDE}}<span>Claude Code</span></div></div><div><h1>Dossier</h1><p>{{SALUDO}} · {{FECHA}} · actualizado {{HORA}} · {{TOTAL}} notas redactadas a partir de varios medios argentinos</p>{{MODELOS}}</div>
 <div class="cancha" id="cancha" aria-hidden="true"></div><div class="clima" id="clima" aria-label="Clima">{{CLIMA}}</div></header>
 <div class="barra"><nav aria-label="Secciones">{{NAV}}</nav><div class="herr"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar en las notas"><button class="tm" id="tm" type="button" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar tema">◐</button></div></div>
 {{AVISO}}{{TOP}}{{SECCIONES}}
