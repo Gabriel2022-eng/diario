@@ -625,19 +625,46 @@ def validar_secciones(temas):
     return [t for i, t in enumerate(temas) if i not in quitar]
 
 
+def _fuentes_de(t):
+    """Todo el texto con el que se escribió la nota (el mismo que recibió el redactor)."""
+    notas = [t["notas"][k] for k in t.get("usadas") or [0] if k < len(t["notas"])]
+    return " ".join(n["titulo"] + ". " + (n.get("texto") or n["desc"]) for n in notas)
+
+
+def objecion_valida(t, dato):
+    """El control tiene que citar qué dato de la nota no está en la fuente: se comprueba que la cita sea de la nota y que la fuente no lo diga."""
+    propias = {w[:6] for w in claves({"titulo": t["titulo"], "desc": ""}) | set(re.findall(r"[a-z0-9]{4,}", _sin_tildes(t["bajada"])))}
+    fuente = {w[:6] for w in re.findall(r"[a-z0-9]{4,}", _sin_tildes(_fuentes_de(t)))}
+    cita = {w[:6] for w in re.findall(r"[a-z0-9]{4,}", _sin_tildes(str(dato)))}
+    if not cita or len(cita & propias) < .7 * len(cita):
+        return False
+    # un nombre propio o una cifra que la fuente no trae pesa más que las palabras comunes, que pueden ser sinónimos
+    texto = _sin_tildes(_fuentes_de(t))
+    duros = re.findall(r"\b\d[\d.,]*\d\b", str(dato)) + re.findall(r"(?<=[a-záéíóúñ,] )[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{3,}", str(dato))
+    return any(_normal(_sin_tildes(x)) not in _normal(texto) for x in duros) or len(cita & fuente) < .4 * len(cita)
+
+
+def _sin_tildes(x):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", x.lower()) if unicodedata.category(c) != "Mn")
+
+
 def control_editorial(temas):
     """El control revisa las notas redactadas contra el extracto de las fuentes: corrige la bajada o descarta."""
-    prompt = ("Sos el editor responsable. Revisá estas notas (indice|titulo propio|bajada|extracto de la fuente). Marcá SOLO las defectuosas: "
-              "que afirmen datos claramente ausentes de la fuente o copien textual; NO descartes por no poder verificar con un extracto corto. "
-              'Respondé únicamente un array JSON: corregir {"i":0,"bajada":"nueva"}, descartar {"i":0,"descartar":true}; todo bien: [].\n\n')
-    lineas = [(f'{i}|{t["titulo"]}|{t["bajada"]}|{(t["notas"][0].get("texto") or t["notas"][0]["desc"])[:700]}').replace("\n", " ") for i, t in enumerate(temas)]
-    cambios = por_tandas(prompt, lineas, "Control editorial")
+    prompt = ("Sos el editor responsable. Revisá estas notas (indice|titulo propio|bajada|texto de la fuente). Marcá SOLO las defectuosas: "
+              "que afirmen un dato que la fuente no dice o contradice. El título y la bajada son propios a propósito: que estén resumidos o dichos con otras palabras NO es un defecto. Lo normal es que casi todas estén bien. "
+              'Respondé únicamente un array JSON: corregir {"i":0,"bajada":"nueva"}, descartar {"i":0,"descartar":true,"dato":"palabras exactas del título o la bajada que la fuente no respalda"}; todo bien: [].\n\n')
+    lineas = [(f'{i}|{t["titulo"]}|{t["bajada"]}|{_fuentes_de(t)[:2400]}').replace("\n", " ") for i, t in enumerate(temas)]
+    cambios = por_tandas(prompt, lineas, "Control editorial", 12)  # tandas chicas: cada nota va con su fuente completa
     quitar = set()
     for c in cambios:
         i = int(c.get("i", -1))
         if 0 <= i < len(temas):
             if c.get("descartar"):
-                quitar.add(i)
+                if objecion_valida(temas[i], c.get("dato", "")):
+                    quitar.add(i)
+                else:
+                    log(f"  objeción sin sustento, la nota sigue: {temas[i]['titulo'][:60]} ({str(c.get('dato', ''))[:60]})")
             elif c.get("bajada"):
                 temas[i]["bajada"] = limpiar(c["bajada"])
     if len(quitar) > max(2, len(temas) // 5):  # un control que descarta de más no es confiable: solo se aplican las correcciones
