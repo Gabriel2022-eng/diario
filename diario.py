@@ -40,6 +40,7 @@ FUENTES = [
     ("cronista", "El Cronista", ["https://www.cronista.com/files/rss/economia-politica.xml"], "nacional"),
     ("eldia", "El Día", ["https://www.eldia.com/.rss"], "nacional"),
     ("infocampo", "Infocampo", ["https://www.infocampo.com.ar/feed/"], "nacional"),
+    ("colectibondi", "Colectibondi", ["https://revistacolectibondi.com.ar/feed/"], "nacional"),
     ("enelsubte", "enelSubte", ["https://www.enelsubte.com/feed/"], "nacional"),
     ("lanacion_eco", "La Nación", ["https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/economia/?outputType=xml"], "nacional"),
     ("infobae_eco", "Infobae", ["https://www.infobae.com/arc/outboundfeeds/rss/category/economia/"], "nacional"),
@@ -399,11 +400,12 @@ def agrupar(nombre, cands):
         out.append({"notas": [cands[i] for i in ids], "categoria": cat, "ambito": amb if amb in AMBITOS else "nacional"})
     if not out:
         raise RuntimeError("sin temas")
-    if nombre == "caminos_rurales":  # el modelo omite notas válidas de forma despareja: las que hablan de caminos en el título entran igual (después se validan y se unifican)
+    del_tema = {"caminos_rurales": es_caminos_rurales, "movilidad": lambda t: COLECTIVO.search(t) and not POLICIAL.search(t)}.get(nombre)
+    if del_tema:  # el modelo omite notas válidas de forma despareja: las que tratan el tema en el título entran igual (después se validan y se unifican)
         puestas = {n["url"] for t in out for n in t["notas"]}
-        sueltas = [n for n in cands if n["url"] not in puestas and es_caminos_rurales(n["titulo"])]
+        sueltas = [n for n in cands if n["url"] not in puestas and del_tema(n["titulo"])]
         out += [{"notas": [n], "categoria": "sociedad", "ambito": nombre} for n in sueltas]
-        log(f"caminos rurales: {len(out)} temas, {len(sueltas)} rescatados")
+        log(f"{nombre}: {len(out)} temas, {len(sueltas)} rescatados")
     return out
 
 
@@ -499,7 +501,7 @@ CRITERIOS = {
     "mar_del_plata": "ocurre en Mar del Plata o el partido de General Pueyrredon, o es de interés directo para sus vecinos (NO La Plata, Lobería, Necochea ni otras ciudades)",
     "caminos_rurales": "trata del estado, las obras, el mantenimiento, el financiamiento (incluida la tasa vial), los reclamos o las herramientas para reportar problemas de caminos rurales o de la red vial rural",
     "ingenieria": "trata de obras de infraestructura, ingeniería civil, hidráulica o vial, o proyectos técnicos de construcción (NO obituarios, educación general ni política)",
-    "movilidad": "trata del transporte público de pasajeros (colectivos, trenes o subtes): servicio, recorridos, tarifas, subsidios, licitaciones, empresas, paros, flota u obras (NO choques ni policiales, tránsito de autos, bicicletas, taxis, camiones ni aviones)",
+    "movilidad": "trata de la actualidad del transporte público de pasajeros en Argentina (colectivos, trenes o subtes): servicio, recorridos, tarifas, subsidios, licitaciones, empresas, paros, flota u obras (NO choques ni policiales, tránsito de autos, bicicletas, taxis, camiones ni aviones, ni notas históricas o de modelos antiguos o extranjeros)",
 }
 
 
