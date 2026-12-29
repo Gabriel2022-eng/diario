@@ -1,11 +1,5 @@
 [
  {
-  "nombre": "Diario Sucesos",
-  "partido": "San Isidro",
-  "web": "http://www.diariosucesos.com.ar",
-  "feed": "https://diariosucesos.com.ar/feed/"
- },
- {
   "nombre": "011",
   "partido": "La Plata",
   "web": "https://www.011.com.ar/",
@@ -21,7 +15,8 @@
   "nombre": "135 noticias",
   "partido": "General Pueyrredón",
   "web": "https://www.135.com.ar",
-  "feed": "https://135.com.ar/feed/"
+  "feed": "https://135.com.ar/feed/",
+  "busca": "https://135.com.ar/"
  },
  {
   "nombre": "24con",
@@ -33,7 +28,8 @@
   "nombre": "2URBANOS",
   "partido": "General San Martín",
   "web": "https://www.2urbanos.com",
-  "feed": "https://www.2urbanos.com/rss"
+  "feed": "https://www.2urbanos.com/rss",
+  "caminos": false
  },
  {
   "nombre": "7x7",
@@ -45,31 +41,36 @@
   "nombre": "ACCION5 - Deportes",
   "partido": "Balcarce",
   "web": "https://www.accion5.com",
-  "feed": "https://accion5.com/feed/"
+  "feed": "https://accion5.com/feed/",
+  "busca": "https://accion5.com/"
  },
  {
   "nombre": "Agencia DAF",
   "partido": "Vicente López",
   "web": "https://www.agenciadaf.com.ar",
-  "feed": "https://www.agenciadaf.com.ar/feeds/posts/default"
+  "feed": "https://www.agenciadaf.com.ar/feeds/posts/default",
+  "caminos": false
  },
  {
   "nombre": "Agencia del Plata",
   "partido": "Mercedes",
   "web": "https://agenciadelplata.info/",
-  "feed": "https://agenciadelplata.info/feed/"
+  "feed": "https://agenciadelplata.info/feed/",
+  "busca": "https://agenciadelplata.info/"
  },
  {
   "nombre": "Agencia El Vigía",
   "partido": "Avellaneda",
   "web": "https://www.agenciaelvigia.com.ar/",
-  "feed": "https://www.agenciaelvigia.com.ar/rss"
+  "feed": "https://www.agenciaelvigia.com.ar/rss",
+  "caminos": false
  },
  {
   "nombre": "AGENDA Cultura y Espectáculos",
   "partido": "Tandil",
   "web": "https://culturayespectaculos.com/",
-  "feed": "https://culturayespectaculos.com/feed/"
+  "feed": "https://culturayespectaculos.com/feed/",
+  "busca": "https://culturayespectaculos.com/"
  },
  {
   "nombre": "Agro Bonaerense",
@@ -81,19 +82,22 @@
   "nombre": "Al Sur Web",
   "partido": "San Vicente",
   "web": "https://alsurweb.ar/",
-  "feed": "https://alsurweb.ar/feed/"
+  "feed": "https://alsurweb.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Almafuerte Noticias",
   "partido": "La Matanza",
   "web": "http://almafuertenoticias.com.ar/",
-  "feed": "https://almafuertenoticias.com.ar/feed/"
+  "feed": "https://almafuertenoticias.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Anticipos Diario",
   "partido": "Morón",
   "web": "https://diarioanticipos.com/",
-  "feed": "https://diarioanticipos.com/feed/"
+  "feed": "https://diarioanticipos.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "APEPE",
@@ -105,13 +109,15 @@
   "nombre": "AqM Revista",
   "partido": "Tandil",
   "web": "https://www.aqui-musica.com",
-  "feed": "https://aqui-musica.com/feed/"
+  "feed": "https://aqui-musica.com/feed/",
+  "busca": "https://aqui-musica.com/"
  },
  {
   "nombre": "ARGmedios",
   "partido": "La Plata",
   "web": "https://www.argmedios.com.ar",
-  "feed": "https://argmedios.com.ar/feed/"
+  "feed": "https://argmedios.com.ar/feed/",
+  "busca": "https://argmedios.com.ar/"
  },
  {
   "nombre": "Asociación Ilícita",
@@ -123,31 +129,36 @@
   "nombre": "Azul es Cultura",
   "partido": "Azul",
   "web": "https://www.azulescultura.com.ar",
-  "feed": "https://azulescultura.com.ar/feed/"
+  "feed": "https://azulescultura.com.ar/feed/",
+  "busca": "https://azulescultura.com.ar/"
  },
  {
   "nombre": "Bacap",
   "partido": "General Pueyrredón",
   "web": "https://www.bacap.com.ar",
-  "feed": "https://bacap.com.ar/feed/"
+  "feed": "https://bacap.com.ar/feed/",
+  "busca": "https://bacap.com.ar/"
  },
  {
   "nombre": "Bahía César",
   "partido": "Vicente López",
   "web": "https://bahiacesar.com",
-  "feed": "https://bahiacesar.com/feed/"
+  "feed": "https://bahiacesar.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Baires Centro",
   "partido": "25 de Mayo",
   "web": "https://bairescentromedios.com/",
-  "feed": "https://bairescentromedios.com/feed/"
+  "feed": "https://bairescentromedios.com/feed/",
+  "busca": "https://bairescentromedios.com/"
  },
  {
   "nombre": "Bolivia al aire TV",
   "partido": "La Matanza",
   "web": "https://www.boliviaalairetv.com",
-  "feed": "https://boliviaalairetv.com/feed/"
+  "feed": "https://boliviaalairetv.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Buenos Aires Noticia",
@@ -159,7 +170,8 @@
   "nombre": "Cambio 21. Noticias del conurbano",
   "partido": "Quilmes",
   "web": "http://www.cambio21web.com.ar",
-  "feed": "http://www.cambio21web.com.ar/feed/"
+  "feed": "http://www.cambio21web.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Campana Noticias",
@@ -168,40 +180,39 @@
   "feed": "http://www.campananoticias.com/rss.php"
  },
  {
-  "nombre": "Canal 4 Teleaire",
-  "partido": "General San Martín",
-  "web": "https://www.canal4teleaire.com.ar",
-  "feed": "https://canal4teleaire.com.ar/2025/feed/"
- },
- {
   "nombre": "CasaresHoy",
   "partido": "Carlos Casares",
   "web": "http://www.casareshoy.com.ar",
-  "feed": "https://casareshoy.com.ar/feed/"
+  "feed": "https://casareshoy.com.ar/feed/",
+  "busca": "https://casareshoy.com.ar/"
  },
  {
   "nombre": "Castelar Digital",
   "partido": "Morón",
   "web": "https://www.castelar-digital.com.ar",
-  "feed": "https://www.castelar-digital.com.ar/rss/"
+  "feed": "https://www.castelar-digital.com.ar/rss/",
+  "caminos": false
  },
  {
   "nombre": "Central de Noticias",
   "partido": "Chacabuco",
   "web": "https://cdnoticias.com/",
-  "feed": "https://cdnoticias.com/index.php/feed/"
+  "feed": "https://cdnoticias.com/index.php/feed/",
+  "busca": "https://cdnoticias.com/"
  },
  {
   "nombre": "Chacabuco en Red",
   "partido": "Chacabuco",
   "web": "https://chacabucoenred.com/",
-  "feed": "https://chacabucoenred.com/feed/"
+  "feed": "https://chacabucoenred.com/feed/",
+  "busca": "https://chacabucoenred.com/"
  },
  {
   "nombre": "Claves Online",
   "partido": "Vicente López",
   "web": "https://clavesonline.com",
-  "feed": "https://clavesonline.com/feed/"
+  "feed": "https://clavesonline.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "CNM Noticias",
@@ -219,31 +230,29 @@
   "nombre": "ComunicadoresLP",
   "partido": "La Plata",
   "web": "https://comunicadoreslp.com.ar/",
-  "feed": "https://comunicadoreslp.com.ar/feed/"
+  "feed": "https://comunicadoreslp.com.ar/feed/",
+  "busca": "https://comunicadoreslp.com.ar/"
  },
  {
   "nombre": "Contarte Cultura",
   "partido": "La Plata",
   "web": "https://contarte.com.ar/",
-  "feed": "https://contarte.com.ar/feed/"
- },
- {
-  "nombre": "Cooperativa de Trabajo Timbó Cultural Ltda.",
-  "partido": "San Fernando",
-  "web": "https://revistatimbo.com.ar",
-  "feed": "https://revistatimbo.com.ar/feed/"
+  "feed": "https://contarte.com.ar/feed/",
+  "busca": "https://contarte.com.ar/"
  },
  {
   "nombre": "Corré la Voz",
   "partido": "Zárate",
   "web": "https://correlavoz.net/",
-  "feed": "https://correlavoz.net/feed/"
+  "feed": "https://correlavoz.net/feed/",
+  "busca": "https://correlavoz.net/"
  },
  {
   "nombre": "Costa de Noticias",
   "partido": "La Costa",
   "web": "https://www.costadenoticias.com",
-  "feed": "https://costadenoticias.com/feed/"
+  "feed": "https://costadenoticias.com/feed/",
+  "busca": "https://costadenoticias.com/"
  },
  {
   "nombre": "Cronos Noticias",
@@ -255,13 +264,15 @@
   "nombre": "CTyS-UNLaM (Ciencia, Tecnología y Sociedad)",
   "partido": "La Matanza",
   "web": "https://www.ctys.com.ar",
-  "feed": "https://www.ctys.com.ar/feed/"
+  "feed": "https://www.ctys.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Data Conurbano / NET",
   "partido": "Esteban Echeverría",
   "web": "https://dataconurbano.net/",
-  "feed": "https://dataconurbano.net/feed/"
+  "feed": "https://dataconurbano.net/feed/",
+  "caminos": false
  },
  {
   "nombre": "Data Diario",
@@ -273,43 +284,50 @@
   "nombre": "Databonaerense",
   "partido": "25 de Mayo",
   "web": "https://databonaerense.com.ar/",
-  "feed": "https://databonaerense.com.ar/feed/"
+  "feed": "https://databonaerense.com.ar/feed/",
+  "busca": "https://databonaerense.com.ar/"
  },
  {
   "nombre": "De Norte a Norte-Noticas las 24 Horas",
   "partido": "Tigre",
   "web": "https://www.denorteanorte.com",
-  "feed": "https://denorteanorte.com/feed/"
+  "feed": "https://denorteanorte.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "DIA 32",
   "partido": "Escobar",
   "web": "http://www.dia32.com.ar",
-  "feed": "https://www.dia32.com.ar/feed/"
+  "feed": "https://www.dia32.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Diario Actualidad",
   "partido": "General Villegas",
   "web": "https://www.diarioactualidad.com",
-  "feed": "https://diarioactualidad.com/feed/"
+  "feed": "https://diarioactualidad.com/feed/",
+  "busca": "https://diarioactualidad.com/"
  },
  {
   "nombre": "Diario de Cultura",
   "partido": "9 de Julio",
   "web": "https://www.diariodecultura.com.ar/",
-  "feed": "https://www.diariodecultura.com.ar/feed/"
+  "feed": "https://www.diariodecultura.com.ar/feed/",
+  "busca": "https://www.diariodecultura.com.ar/"
  },
  {
   "nombre": "Diario de Rivera",
   "partido": "Adolfo Alsina",
   "web": "https://www.diarioderivera.com.ar",
-  "feed": "https://www.diarioderivera.com.ar/feed/"
+  "feed": "https://www.diarioderivera.com.ar/feed/",
+  "busca": "https://www.diarioderivera.com.ar/"
  },
  {
   "nombre": "Diario El Golf",
   "partido": "La Matanza",
   "web": "http://diarioelgolf.wordpress.com",
-  "feed": "https://diarioelgolf.wordpress.com/feed/"
+  "feed": "https://diarioelgolf.wordpress.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Diario El Norte",
@@ -327,7 +345,8 @@
   "nombre": "Diario Huellas",
   "partido": "Morón",
   "web": "https://diariohuellas.com.ar/",
-  "feed": "https://diariohuellas.com.ar/feed/"
+  "feed": "https://diariohuellas.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Diario la Verdad",
@@ -345,13 +364,15 @@
   "nombre": "Diario Para Todos",
   "partido": "Coronel Pringles",
   "web": "https://diarioparatodos.com.ar/",
-  "feed": "https://diarioparatodos.com.ar/feed/"
+  "feed": "https://diarioparatodos.com.ar/feed/",
+  "busca": "https://diarioparatodos.com.ar/"
  },
  {
   "nombre": "Diario PH",
   "partido": "Malvinas Argentinas",
   "web": "https://diarioph.com",
-  "feed": "https://diarioph.com/feed/"
+  "feed": "https://diarioph.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Días de Areco",
@@ -369,7 +390,8 @@
   "nombre": "El Ágora",
   "partido": "Lanús",
   "web": "http://elagora.com.ar/",
-  "feed": "https://elagora.com.ar/feed/"
+  "feed": "https://elagora.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "El Ágora Digital",
@@ -381,13 +403,15 @@
   "nombre": "El Correo Gráfico",
   "partido": "Berisso",
   "web": "https://elcorreografico.com.ar",
-  "feed": "https://elcorreografico.com.ar/feed/"
+  "feed": "https://elcorreografico.com.ar/feed/",
+  "busca": "https://elcorreografico.com.ar/"
  },
  {
   "nombre": "El Diario de Miramar",
   "partido": "General Alvarado",
   "web": "http://eldiariodemiramar.com.ar",
-  "feed": "https://eldiariodemiramar.com.ar/feed/"
+  "feed": "https://eldiariodemiramar.com.ar/feed/",
+  "busca": "https://eldiariodemiramar.com.ar/"
  },
  {
   "nombre": "El Eco",
@@ -399,97 +423,106 @@
   "nombre": "El Nacional de Matanza",
   "partido": "La Matanza",
   "web": "https://elnacionaldematanza.com.ar",
-  "feed": "https://elnacionaldematanza.com.ar/feed/"
+  "feed": "https://elnacionaldematanza.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "El Numeral",
   "partido": "Avellaneda",
   "web": "https://elnumeral.com/",
-  "feed": "https://elnumeral.com/feed/"
+  "feed": "https://elnumeral.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "El Recorte",
   "partido": "Pergamino",
   "web": "https://elrecorte.com.ar/",
-  "feed": "https://elrecorte.com.ar/feed"
+  "feed": "https://elrecorte.com.ar/feed",
+  "busca": "https://elrecorte.com.ar/"
  },
  {
   "nombre": "El Suplente",
   "partido": "Chascomús",
   "web": "https://www.elsuplente.com",
-  "feed": "https://www.elsuplente.com/feed/"
+  "feed": "https://www.elsuplente.com/feed/",
+  "busca": "https://www.elsuplente.com/"
  },
  {
   "nombre": "El Vediense",
   "partido": "Leandro N. Alem",
   "web": "https://www.elvediense.com.ar",
-  "feed": "https://elvediense.com.ar/feed/"
+  "feed": "https://elvediense.com.ar/feed/",
+  "busca": "https://elvediense.com.ar/"
  },
  {
   "nombre": "El1 Digital",
   "partido": "La Matanza",
   "web": "https://www.el1digital.com.ar/",
-  "feed": "https://el1.com.ar/feed/"
+  "feed": "https://el1.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "En Línea Noticias",
   "partido": "Olavarría",
   "web": "https://www.enlineanoticias.com.ar",
-  "feed": "https://enlineanoticias.com.ar/feed/"
+  "feed": "https://enlineanoticias.com.ar/feed/",
+  "busca": "https://enlineanoticias.com.ar/"
  },
  {
   "nombre": "En Provincia",
   "partido": "La Plata",
   "web": "https://www.enprovincia.com.ar",
-  "feed": "https://enprovincia.com.ar/feed/"
+  "feed": "https://enprovincia.com.ar/feed/",
+  "busca": "https://enprovincia.com.ar/"
  },
  {
   "nombre": "Ensobrados",
   "partido": "La Costa",
   "web": "https://ensobrados.com.ar/",
-  "feed": "https://ensobrados.com.ar/feed/"
+  "feed": "https://ensobrados.com.ar/feed/",
+  "busca": "https://ensobrados.com.ar/"
  },
  {
   "nombre": "enterateya.com.ar",
   "partido": "Lanús",
   "web": "https://enterateya.com.ar/",
-  "feed": "https://enterateya.com.ar/feed/"
+  "feed": "https://enterateya.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Eol - Energia Online",
   "partido": "La Plata",
   "web": "https://energiaonline.com.ar/",
-  "feed": "https://energiaonline.com.ar/feed/"
+  "feed": "https://energiaonline.com.ar/feed/",
+  "busca": "https://energiaonline.com.ar/"
  },
  {
   "nombre": "Escritura Crónica",
   "partido": "Morón",
   "web": "http://www.escrituracronica.com",
-  "feed": "https://escrituracronica.com/feed/"
- },
- {
-  "nombre": "Flor de Dato",
-  "partido": "Necochea",
-  "web": "https://www.flordedato.com.ar",
-  "feed": "https://www.flordedato.com.ar/feeds/posts/default"
+  "feed": "https://escrituracronica.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "FM En Tránsito",
   "partido": "Morón",
   "web": "https://comunicacionsocial.org.ar/",
-  "feed": "https://comunicacionsocial.org.ar/feed/"
+  "feed": "https://comunicacionsocial.org.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Frente a Cano",
   "partido": "Bahía Blanca",
   "web": "https://frenteacano.com.ar/",
-  "feed": "https://frenteacano.com.ar/feed/"
+  "feed": "https://frenteacano.com.ar/feed/",
+  "busca": "https://frenteacano.com.ar/"
  },
  {
   "nombre": "Fuerte Barragán",
   "partido": "Ensenada",
   "web": "https://www.fuertebarragan.com",
-  "feed": "https://www.fuertebarragan.com/feed/"
+  "feed": "https://www.fuertebarragan.com/feed/",
+  "busca": "https://www.fuertebarragan.com/"
  },
  {
   "nombre": "hockeydigital",
@@ -507,13 +540,15 @@
   "nombre": "Humboldt",
   "partido": "La Plata",
   "web": "https://www.hca.com.ar/",
-  "feed": "https://hca.com.ar/feed/"
+  "feed": "https://hca.com.ar/feed/",
+  "busca": "https://hca.com.ar/"
  },
  {
   "nombre": "Info Arenales",
   "partido": "General Arenales",
   "web": "https://infoarenales.com/",
-  "feed": "https://infoarenales.com/feed/"
+  "feed": "https://infoarenales.com/feed/",
+  "busca": "https://infoarenales.com/"
  },
  {
   "nombre": "Info Blanco Sobre Negro",
@@ -525,19 +560,22 @@
   "nombre": "Info Luján",
   "partido": "Luján",
   "web": "https://www.infolujan.com",
-  "feed": "https://infolujan.com/feed/"
+  "feed": "https://infolujan.com/feed/",
+  "busca": "https://infolujan.com/"
  },
  {
   "nombre": "Info135",
   "partido": "La Plata",
   "web": "https://www.info135.com.ar",
-  "feed": "https://info135.com.ar/feed/"
+  "feed": "https://info135.com.ar/feed/",
+  "busca": "https://info135.com.ar/"
  },
  {
   "nombre": "InfoBAN",
   "partido": "Vicente López",
   "web": "https://www.infoban.com.ar/",
-  "feed": "https://www.infoban.com.ar/feed/"
+  "feed": "https://www.infoban.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "INFOBRISAS",
@@ -546,34 +584,32 @@
   "feed": "https://www.infobrisas.com/rss/noticias"
  },
  {
-  "nombre": "INFOBRISAS.COM",
-  "partido": "General Pueyrredón",
-  "web": "http://www.infobrisas.com",
-  "feed": "https://www.infobrisas.com/rss/noticias"
- },
- {
   "nombre": "infocabildo.com",
   "partido": "Bahía Blanca",
   "web": "https://www.infocabildo.com/",
-  "feed": "https://infocabildo.com/feed/"
+  "feed": "https://infocabildo.com/feed/",
+  "busca": "https://infocabildo.com/"
  },
  {
   "nombre": "Infodiez.com",
   "partido": "Avellaneda",
   "web": "http://www.infodiez.com",
-  "feed": "https://www.infodiez.com/feed/"
+  "feed": "https://www.infodiez.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "INFOGEI",
   "partido": "La Plata",
   "web": "https://www.infogei.com",
-  "feed": "https://infogei.ar/feed/"
+  "feed": "https://infogei.ar/feed/",
+  "busca": "https://infogei.ar/"
  },
  {
   "nombre": "INFOLAPLATA",
   "partido": "La Plata",
   "web": "https://infolaplata.com/",
-  "feed": "https://infolaplata.com/feed/"
+  "feed": "https://infolaplata.com/feed/",
+  "busca": "https://infolaplata.com/"
  },
  {
   "nombre": "Infomiba",
@@ -591,19 +627,22 @@
   "nombre": "Informe Norte",
   "partido": "San Isidro",
   "web": "https://www.informenorte.com.ar",
-  "feed": "https://informenorte.com.ar/feed/"
+  "feed": "https://informenorte.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Interior Bonaerense",
   "partido": "Florentino Ameghino",
   "web": "https://www.interiorbonaerense.com.ar",
-  "feed": "https://www.interiorbonaerense.com.ar/feed/"
+  "feed": "https://www.interiorbonaerense.com.ar/feed/",
+  "busca": "https://www.interiorbonaerense.com.ar/"
  },
  {
   "nombre": "Ituzaingó Digital",
   "partido": "Ituzaingó",
   "web": "https://www.ituzaingo-digital.com.ar",
-  "feed": "https://www.ituzaingo-digital.com.ar/rss/"
+  "feed": "https://www.ituzaingo-digital.com.ar/rss/",
+  "caminos": false
  },
  {
   "nombre": "juninhistoria",
@@ -612,16 +651,11 @@
   "feed": "https://www.juninhistoria.com/feeds/posts/default"
  },
  {
-  "nombre": "KAMIKAZE",
-  "partido": "Ituzaingó",
-  "web": "https://www.kamikaze.com.ar",
-  "feed": "https://kamikaze.com.ar/feed/"
- },
- {
   "nombre": "La Calle",
   "partido": "Avellaneda",
   "web": "https://www.diariolacalle.com.ar",
-  "feed": "https://www.diariolacalle.com.ar/rss"
+  "feed": "https://www.diariolacalle.com.ar/rss",
+  "caminos": false
  },
  {
   "nombre": "La Letra Chica",
@@ -639,31 +673,36 @@
   "nombre": "La Plata Data",
   "partido": "La Plata",
   "web": "https://www.laplatadata.com",
-  "feed": "https://laplatadata.com/feed/"
+  "feed": "https://laplatadata.com/feed/",
+  "busca": "https://laplatadata.com/"
  },
  {
   "nombre": "La Posta Chacabuco",
   "partido": "Chacabuco",
   "web": "https://lapostachacabuco.com/",
-  "feed": "https://lapostachacabuco.com/feed/"
+  "feed": "https://lapostachacabuco.com/feed/",
+  "busca": "https://lapostachacabuco.com/"
  },
  {
   "nombre": "La Posta del Noroeste Web",
   "partido": "Lincoln",
   "web": "https://lapostadelnoroeste.com.ar",
-  "feed": "https://lapostadelnoroeste.com.ar/feed/"
+  "feed": "https://lapostadelnoroeste.com.ar/feed/",
+  "busca": "https://lapostadelnoroeste.com.ar/"
  },
  {
   "nombre": "La Quinta Sección",
   "partido": "La Costa",
   "web": "https://www.laquintaseccion.com.ar",
-  "feed": "https://www.laquintaseccion.com.ar/feed/"
+  "feed": "https://www.laquintaseccion.com.ar/feed/",
+  "busca": "https://www.laquintaseccion.com.ar/"
  },
  {
   "nombre": "La Vertiente Noticias",
   "partido": "Chacabuco",
   "web": "https://lavertientenoticias.com.ar",
-  "feed": "https://lavertientenoticias.com.ar/feed/"
+  "feed": "https://lavertientenoticias.com.ar/feed/",
+  "busca": "https://lavertientenoticias.com.ar/"
  },
  {
   "nombre": "La vizcachera",
@@ -675,13 +714,15 @@
   "nombre": "La voz de Ingeniero Allan",
   "partido": "Florencio Varela",
   "web": "https://lavozdeingallan.wordpress.com/",
-  "feed": "https://lavozdeingallan.wordpress.com/feed/"
+  "feed": "https://lavozdeingallan.wordpress.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Ladran Sancho",
   "partido": "Luján",
   "web": "https://www.ladransanchoweb.com.ar",
-  "feed": "https://ladransanchoweb.com.ar/feed/"
+  "feed": "https://ladransanchoweb.com.ar/feed/",
+  "busca": "https://ladransanchoweb.com.ar/"
  },
  {
   "nombre": "lanuevacomuna.com",
@@ -693,49 +734,50 @@
   "nombre": "LAS BRUJAS QUE SALEM",
   "partido": "La Plata",
   "web": "https://lasbrujasquesalem.com/",
-  "feed": "https://lasbrujasquesalem.com/feed/"
+  "feed": "https://lasbrujasquesalem.com/feed/",
+  "busca": "https://lasbrujasquesalem.com/"
  },
  {
   "nombre": "Las Heras Noticias",
   "partido": "General Las Heras",
   "web": "https://www.lasherasnoticias.com",
-  "feed": "https://www.lasherasnoticias.com/feed/"
- },
- {
-  "nombre": "Las Heras Noticias",
-  "partido": "General Las Heras",
-  "web": "http://www.lasherasnoticias.com",
-  "feed": "https://www.lasherasnoticias.com/feed/"
+  "feed": "https://www.lasherasnoticias.com/feed/",
+  "busca": "https://www.lasherasnoticias.com/"
  },
  {
   "nombre": "lineaABC.com",
   "partido": "Avellaneda",
   "web": "https://www.lineaabc.com/",
-  "feed": "https://www.lineaabc.com/feeds/posts/default"
+  "feed": "https://www.lineaabc.com/feeds/posts/default",
+  "caminos": false
  },
  {
   "nombre": "Lomas Conectado",
   "partido": "Lomas de Zamora",
   "web": "https://www.lomasconectado.com",
-  "feed": "https://lomasconectado.com/feed/"
+  "feed": "https://lomasconectado.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Mercedes On Line",
   "partido": "Mercedes",
   "web": "https://www.mercedesonline.com.ar",
-  "feed": "https://mercedesonline.com.ar/feed/"
+  "feed": "https://mercedesonline.com.ar/feed/",
+  "busca": "https://mercedesonline.com.ar/"
  },
  {
   "nombre": "Minuto Cero",
   "partido": "Morón",
   "web": "https://www.diariominutocero.com.ar",
-  "feed": "https://diariominutocero.com.ar/feed/"
+  "feed": "https://diariominutocero.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Mirada Central",
   "partido": "General Belgrano",
   "web": "https://miradacentral.com/",
-  "feed": "https://miradacentral.com/feed/"
+  "feed": "https://miradacentral.com/feed/",
+  "busca": "https://miradacentral.com/"
  },
  {
   "nombre": "Miradas del Centro",
@@ -744,40 +786,32 @@
   "feed": "https://miradasdelcentro.com/feed/"
  },
  {
-  "nombre": "Miradas del Centro",
-  "partido": "Olavarría",
-  "web": "https://miradasdelcentro.com/",
-  "feed": "https://miradasdelcentro.com/feed/"
- },
- {
-  "nombre": "Miradas del Centro",
-  "partido": "Olavarría",
-  "web": "https://miradasdelcentro.com/",
-  "feed": "https://miradasdelcentro.com/feed/"
- },
- {
   "nombre": "Monte al Día",
   "partido": "Monte",
   "web": "https://montealdia.com.ar/",
-  "feed": "https://montealdia.com.ar/feed/"
+  "feed": "https://montealdia.com.ar/feed/",
+  "busca": "https://montealdia.com.ar/"
  },
  {
   "nombre": "Monte Hermoso Al Dia",
   "partido": "Monte Hermoso",
   "web": "https://www.montehermosoaldia.com.ar",
-  "feed": "https://montehermosoaldia.com.ar/feed/"
+  "feed": "https://montehermosoaldia.com.ar/feed/",
+  "busca": "https://montehermosoaldia.com.ar/"
  },
  {
   "nombre": "Mpquatro",
   "partido": "Ituzaingó",
   "web": "https://mpquatro.com.ar/index.html",
-  "feed": "https://www.mpquatro.com.ar/feeds/posts/default"
+  "feed": "https://www.mpquatro.com.ar/feeds/posts/default",
+  "caminos": false
  },
  {
   "nombre": "Multimedio En la Mira",
   "partido": "Avellaneda",
   "web": "https://www.enlamira.info",
-  "feed": "https://enlamira.info/index.php/feed/"
+  "feed": "https://enlamira.info/index.php/feed/",
+  "caminos": false
  },
  {
   "nombre": "Multimedio.com.ar",
@@ -789,13 +823,15 @@
   "nombre": "Municipios de Argentina",
   "partido": "Junín",
   "web": "https://www.municipiosdeargentina.com",
-  "feed": "https://municipiosdeargentina.com/feed/"
+  "feed": "https://municipiosdeargentina.com/feed/",
+  "busca": "https://municipiosdeargentina.com/"
  },
  {
   "nombre": "NecocheaNet",
   "partido": "Necochea",
   "web": "http://www.necocheanet.com.ar/",
-  "feed": "https://www.necocheanet.com.ar/feed/"
+  "feed": "https://www.necocheanet.com.ar/feed/",
+  "busca": "https://www.necocheanet.com.ar/"
  },
  {
   "nombre": "NexoNorte",
@@ -807,25 +843,29 @@
   "nombre": "No Ficción Web",
   "partido": "Morón",
   "web": "https://www.noficcionweb.com.ar",
-  "feed": "https://noficcionweb.com.ar/feed/"
+  "feed": "https://noficcionweb.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Norte en Línea",
   "partido": "General San Martín",
   "web": "https://norteenlinea.com",
-  "feed": "https://norteenlinea.com/feed/"
+  "feed": "https://norteenlinea.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Norte Online",
   "partido": "Tigre",
   "web": "https://www.norteonline.com.ar",
-  "feed": "https://norteonline.com.ar/feed/"
+  "feed": "https://norteonline.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Nota al Pie",
   "partido": "Tigre",
   "web": "https://www.notaalpie.com.ar/",
-  "feed": "https://www.notaalpie.com.ar/feed/"
+  "feed": "https://www.notaalpie.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Noticia Baires",
@@ -843,13 +883,15 @@
   "nombre": "Noticias Gilenses",
   "partido": "San Andrés de Giles",
   "web": "https://www.noticiasgilenses.com.ar",
-  "feed": "https://noticiasgilenses.com.ar/feed/"
+  "feed": "https://noticiasgilenses.com.ar/feed/",
+  "busca": "https://noticiasgilenses.com.ar/"
  },
  {
   "nombre": "Noticias Las Flores",
   "partido": "Las Flores",
   "web": "https://www.noticiaslasflores.com.ar/",
-  "feed": "https://www.noticiaslasflores.com.ar/feed/"
+  "feed": "https://www.noticiaslasflores.com.ar/feed/",
+  "busca": "https://www.noticiaslasflores.com.ar/"
  },
  {
   "nombre": "Noticias Mercedes",
@@ -861,67 +903,71 @@
   "nombre": "Noticias Mercedinas",
   "partido": "Mercedes",
   "web": "https://noticiasmercedinas.com/site",
-  "feed": "https://noticiasmercedinas.com/site/feed/"
+  "feed": "https://noticiasmercedinas.com/site/feed/",
+  "busca": "https://noticiasmercedinas.com/site/"
  },
  {
   "nombre": "Noticias Monte Hermoso",
   "partido": "Monte Hermoso",
   "web": "https://www.noticiasmontehermoso.com.ar/",
-  "feed": "https://www.noticiasmontehermoso.com.ar/feed/"
+  "feed": "https://www.noticiasmontehermoso.com.ar/feed/",
+  "busca": "https://www.noticiasmontehermoso.com.ar/"
  },
  {
   "nombre": "NoticiasMDQ",
   "partido": "General Pueyrredón",
   "web": "https://noticiasmdq.com/",
-  "feed": "https://noticiasmdq.com/feed/"
+  "feed": "https://noticiasmdq.com/feed/",
+  "busca": "https://noticiasmdq.com/"
  },
  {
   "nombre": "Noticiasquehacenbien",
   "partido": "Morón",
   "web": "https://noticiasquehacenbien.com.ar/",
-  "feed": "https://noticiasquehacenbien.com.ar/feed/"
+  "feed": "https://noticiasquehacenbien.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "noticiasradioreflejos.com.ar",
   "partido": "Tornquist",
   "web": "http://www.noticiasradioreflejos.com.ar/2021",
-  "feed": "https://www.noticiasradioreflejos.com.ar/2021/feed/"
+  "feed": "https://www.noticiasradioreflejos.com.ar/2021/feed/",
+  "busca": "https://www.noticiasradioreflejos.com.ar/2021/"
  },
  {
   "nombre": "PANOPTICO SUR",
   "partido": "Quilmes",
   "web": "http://www.panopticosur.com.ar/",
-  "feed": "https://panopticosur.com.ar/wp/feed/"
+  "feed": "https://panopticosur.com.ar/wp/feed/",
+  "caminos": false
  },
  {
   "nombre": "PERIODICO PARA TODOS",
   "partido": "Vicente López",
   "web": "https://www.periodicoparatodos.com.ar",
-  "feed": "https://periodicoparatodos.com.ar/feed/"
+  "feed": "https://periodicoparatodos.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Perycia",
   "partido": "La Plata",
   "web": "http://perycia.com",
-  "feed": "http://perycia.com/feed/"
+  "feed": "http://perycia.com/feed/",
+  "busca": "http://perycia.com/"
  },
  {
   "nombre": "Pilar de Todos",
   "partido": "Pilar",
   "web": "https://www.pilardetodos.com.ar",
-  "feed": "https://pilardetodosapiv3.eleco.com.ar/feed-notes"
- },
- {
-  "nombre": "Podcast Infobrisas",
-  "partido": "General Pueyrredón",
-  "web": "https://www.infobrisas.com",
-  "feed": "https://www.infobrisas.com/rss/noticias"
+  "feed": "https://pilardetodosapiv3.eleco.com.ar/feed-notes",
+  "caminos": false
  },
  {
   "nombre": "portaleltoro.com",
   "partido": "Carlos Casares",
   "web": "https://www.portaleltoro.com",
-  "feed": "https://portaleltoro.com/feed/"
+  "feed": "https://portaleltoro.com/feed/",
+  "busca": "https://portaleltoro.com/"
  },
  {
   "nombre": "Presente Noticias",
@@ -939,19 +985,15 @@
   "nombre": "QUE PASA WEB",
   "partido": "San Isidro",
   "web": "http://www.quepasaweb.com.ar",
-  "feed": "https://www.quepasaweb.com.ar/feed/"
- },
- {
-  "nombre": "Radio Rayuela",
-  "partido": "Vicente López",
-  "web": "https://www.radiorayuela.com.ar",
-  "feed": "https://radiorayuela.com.ar/feed/"
+  "feed": "https://www.quepasaweb.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Radio Sudestada Balcarce",
   "partido": "Balcarce",
   "web": "https://radiosudestada.com.ar",
-  "feed": "https://radiosudestada.com.ar/feed/"
+  "feed": "https://radiosudestada.com.ar/feed/",
+  "busca": "https://radiosudestada.com.ar/"
  },
  {
   "nombre": "radiografía social",
@@ -963,43 +1005,36 @@
   "nombre": "realidadsur.com.ar",
   "partido": "Berazategui",
   "web": "https://realidadsur.com.ar/",
-  "feed": "https://realidadsur.com.ar/?feed=rss2"
- },
- {
-  "nombre": "REVISTA  REDES",
-  "partido": "Ituzaingó",
-  "web": "https://redesrevista.blogspot.com/2024/07/",
-  "feed": "https://redesrevista.blogspot.com/feeds/posts/default"
+  "feed": "https://realidadsur.com.ar/?feed=rss2",
+  "caminos": false
  },
  {
   "nombre": "Revista digital El Tranvía",
   "partido": "La Plata",
   "web": "https://revistaeltranvia.com.ar/",
-  "feed": "https://revistaeltranvia.com.ar/feed/"
+  "feed": "https://revistaeltranvia.com.ar/feed/",
+  "busca": "https://revistaeltranvia.com.ar/"
  },
  {
   "nombre": "Revista Punzó",
   "partido": "Lomas de Zamora",
   "web": "https://punzorevista.net/",
-  "feed": "https://punzorevista.net/feed/"
+  "feed": "https://punzorevista.net/feed/",
+  "caminos": false
  },
  {
   "nombre": "Revista Resistencias",
   "partido": "Quilmes",
   "web": "https://www.revistaresistencias.com/",
-  "feed": "https://www.revistaresistencias.com/feed/"
- },
- {
-  "nombre": "Revista Timbó",
-  "partido": "San Fernando",
-  "web": "http://www.revistatimbo.com.ar",
-  "feed": "http://revistatimbo.com.ar/feed/"
+  "feed": "https://www.revistaresistencias.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "San Fernando Nuestro",
   "partido": "San Fernando",
   "web": "https://www.sanfernandonuestro.com.ar/wp/",
-  "feed": "https://sanfernandonuestro.com.ar/feed/"
+  "feed": "https://sanfernandonuestro.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "SEMANA MAIPUENSE",
@@ -1011,55 +1046,64 @@
   "nombre": "Semanario Actualidad",
   "partido": "Moreno",
   "web": "https://www.semanarioactualidad.com.ar",
-  "feed": "https://semanarioactualidad.com.ar/feed/"
+  "feed": "https://semanarioactualidad.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Semanario Extra",
   "partido": "9 de Julio",
   "web": "https://www.semanarioextra.com.ar",
-  "feed": "https://www.semanarioextra.com.ar/feed/"
+  "feed": "https://www.semanarioextra.com.ar/feed/",
+  "busca": "https://www.semanarioextra.com.ar/"
  },
  {
   "nombre": "Semanario Regional",
   "partido": "Escobar",
   "web": "https://www.semanario-regional.com.ar",
-  "feed": "https://semanario-regional.com.ar/feed/"
+  "feed": "https://semanario-regional.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "seprin.info",
   "partido": "Lanús",
   "web": "https://www.seprin.info",
-  "feed": "https://www.seprin.info/feed/"
+  "feed": "https://www.seprin.info/feed/",
+  "caminos": false
  },
  {
   "nombre": "Séptima Sección",
   "partido": "General Alvear",
   "web": "http://www.septimaseccion.com.ar/",
-  "feed": "https://septimaseccion.com.ar/feed/"
+  "feed": "https://septimaseccion.com.ar/feed/",
+  "busca": "https://septimaseccion.com.ar/"
  },
  {
   "nombre": "Sexta Sección",
   "partido": "Bahía Blanca",
   "web": "http://www.sextaseccion.com",
-  "feed": "https://sextaseccion.com/feed/"
+  "feed": "https://sextaseccion.com/feed/",
+  "busca": "https://sextaseccion.com/"
  },
  {
   "nombre": "Sierras de la Ventana",
   "partido": "Tornquist",
   "web": "https://www.sierrasdelaventana.com.ar",
-  "feed": "https://www.sierrasdelaventana.com.ar/feed/"
+  "feed": "https://www.sierrasdelaventana.com.ar/feed/",
+  "busca": "https://www.sierrasdelaventana.com.ar/"
  },
  {
   "nombre": "SM Noticias",
   "partido": "General San Martín",
   "web": "https://www.smnoticias.com",
-  "feed": "https://www.smnoticias.com/feed"
+  "feed": "https://www.smnoticias.com/feed",
+  "caminos": false
  },
  {
   "nombre": "Solo Periodismo",
   "partido": "Morón",
   "web": "https://soloperiodismo.com.ar/",
-  "feed": "https://soloperiodismo.com.ar/rss.php"
+  "feed": "https://soloperiodismo.com.ar/rss.php",
+  "caminos": false
  },
  {
   "nombre": "SudOeste B.A.",
@@ -1071,67 +1115,57 @@
   "nombre": "Tejedor Noticias",
   "partido": "Carlos Tejedor",
   "web": "http://www.tejedornoticias.com.ar/",
-  "feed": "http://tejedornoticias.com.ar/feed/"
+  "feed": "http://tejedornoticias.com.ar/feed/",
+  "busca": "http://tejedornoticias.com.ar/"
  },
  {
   "nombre": "Telégrafo",
   "partido": "Mar Chiquita",
   "web": "https://telegrafo.com.ar",
-  "feed": "https://telegrafo.com.ar/feed"
- },
- {
-  "nombre": "Termas de Carhué",
-  "partido": "Adolfo Alsina",
-  "web": "https://www.termasdecarhue.com",
-  "feed": "https://www.termasdecarhue.com/feed/"
- },
- {
-  "nombre": "Tiempo de Fondo",
-  "partido": "General Pueyrredón",
-  "web": "https://www.revistatiempodefondo.com",
-  "feed": "https://revistatiempodefondo.com/feed/"
+  "feed": "https://telegrafo.com.ar/feed",
+  "busca": "https://telegrafo.com.ar/"
  },
  {
   "nombre": "Tiempo Provincial",
   "partido": "Pilar",
   "web": "https://www.tiempoprovincial.com.ar",
-  "feed": "https://tiempoprovincial.com.ar/feed/"
+  "feed": "https://tiempoprovincial.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Todo es Política",
   "partido": "Ituzaingó",
   "web": "https://www.infotep.com.ar",
-  "feed": "https://infotep.com.ar/index.php/feed/"
+  "feed": "https://infotep.com.ar/index.php/feed/",
+  "caminos": false
  },
  {
   "nombre": "Todo Provincial",
   "partido": "La Plata",
   "web": "https://www.todoprovincial.com/",
-  "feed": "https://www.todoprovincial.com/feed/"
+  "feed": "https://www.todoprovincial.com/feed/",
+  "busca": "https://www.todoprovincial.com/"
  },
  {
   "nombre": "Trama Educativa",
   "partido": "General Pueyrredón",
   "web": "https://tramaeducativa.ar/",
-  "feed": "https://tramaeducativa.ar/feed/"
+  "feed": "https://tramaeducativa.ar/feed/",
+  "busca": "https://tramaeducativa.ar/"
  },
  {
   "nombre": "Tresa Info",
   "partido": "Tres Arroyos",
   "web": "https://www.tresainfo.ar",
-  "feed": "https://tresainfo.ar/feed/"
+  "feed": "https://tresainfo.ar/feed/",
+  "busca": "https://tresainfo.ar/"
  },
  {
   "nombre": "TsnNecochea",
   "partido": "Necochea",
   "web": "https://tsnnecochea.com.ar/",
-  "feed": "https://tsnnecochea.com.ar/feed/"
- },
- {
-  "nombre": "Ventania",
-  "partido": "Tornquist",
-  "web": "https://ventania.com.ar",
-  "feed": "https://ventania.com.ar/feed/"
+  "feed": "https://tsnnecochea.com.ar/feed/",
+  "busca": "https://tsnnecochea.com.ar/"
  },
  {
   "nombre": "Verte",
@@ -1143,60 +1177,373 @@
   "nombre": "Viajes, fotos y comidas",
   "partido": "Pilar",
   "web": "https://viajesfotosycomidas.com/",
-  "feed": "https://viajesfotosycomidas.com/feed/"
+  "feed": "https://viajesfotosycomidas.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "Viamonte Digital",
   "partido": "General Viamonte",
   "web": "https://viamontedigital.com.ar",
-  "feed": "https://viamontedigital.com.ar/feed/"
- },
- {
-  "nombre": "Villa Ventana",
-  "partido": "Tornquist",
-  "web": "https://www.villaventana.com.ar",
-  "feed": "https://www.villaventana.com.ar/feed/"
+  "feed": "https://viamontedigital.com.ar/feed/",
+  "busca": "https://viamontedigital.com.ar/"
  },
  {
   "nombre": "www.eldiarioderauch.com.ar",
   "partido": "Rauch",
   "web": "http://www.eldiarioderauch.com.ar",
-  "feed": "http://eldiarioderauch.com.ar/feed/"
+  "feed": "http://eldiarioderauch.com.ar/feed/",
+  "busca": "http://eldiarioderauch.com.ar/"
  },
  {
   "nombre": "www.hechoenquilmes.com",
   "partido": "Quilmes",
   "web": "https://www.hechoenquilmes.com",
-  "feed": "https://hechoenquilmes.com/feed/"
+  "feed": "https://hechoenquilmes.com/feed/",
+  "caminos": false
  },
  {
   "nombre": "www.lanuevaverdadderauch.ar",
   "partido": "Rauch",
   "web": "http://www.lanuevaverdadderauch.ar/",
-  "feed": "https://lanuevaverdadderauch.ar/feed/"
+  "feed": "https://lanuevaverdadderauch.ar/feed/",
+  "busca": "https://lanuevaverdadderauch.ar/"
  },
  {
   "nombre": "www.lu3digital.com.ar",
   "partido": "Bahía Blanca",
   "web": "https://lu3digital.com.ar/",
-  "feed": "https://lu3digital.com.ar/feed/"
+  "feed": "https://lu3digital.com.ar/feed/",
+  "busca": "https://lu3digital.com.ar/"
  },
  {
   "nombre": "Zona Norte Ambiental",
   "partido": "San Fernando",
   "web": "https://www.zonanorteambiental.com.ar/",
-  "feed": "https://www.zonanorteambiental.com.ar/feed/"
+  "feed": "https://www.zonanorteambiental.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Zona Norte Diario Online",
   "partido": "Vicente López",
   "web": "https://www.zonanortediario.com.ar",
-  "feed": "https://www.zonanortediario.com.ar/feed/"
+  "feed": "https://www.zonanortediario.com.ar/feed/",
+  "caminos": false
  },
  {
   "nombre": "Zorzal Diario",
   "partido": "General San Martín",
   "web": "https://zorzaldiario.com.ar/",
-  "feed": "https://zorzaldiario.com.ar/feed/"
+  "feed": "https://zorzaldiario.com.ar/feed/",
+  "caminos": false
+ },
+ {
+  "nombre": "LU24 Tres Arroyos",
+  "partido": "Tres Arroyos",
+  "web": "https://www.lu24.com.ar/",
+  "feed": "https://www.lu24.com.ar/feed.xml"
+ },
+ {
+  "nombre": "La Voz del Pueblo",
+  "partido": "Tres Arroyos",
+  "web": "https://www.lavozdelpueblo.com.ar/",
+  "feed": "https://lavozdelpuebloapiv3.eleco.com.ar/feed-notes"
+ },
+ {
+  "nombre": "Diario 3",
+  "partido": "Tres Arroyos",
+  "web": "https://www.diario3.com.ar/",
+  "feed": "https://www.diario3.com.ar/feed/",
+  "busca": "https://www.diario3.com.ar/"
+ },
+ {
+  "nombre": "Onda Uno",
+  "partido": "Tres Arroyos",
+  "web": "https://ondauno.com.ar/",
+  "feed": "https://ondauno.com.ar/index.php/feed/",
+  "busca": "https://ondauno.com.ar/"
+ },
+ {
+  "nombre": "LU32 Olavarría",
+  "partido": "Olavarría",
+  "web": "https://www.lu32.com.ar/",
+  "feed": "https://lu32.com.ar/rss.xml?category"
+ },
+ {
+  "nombre": "Municipio de Olavarría",
+  "partido": "Olavarría",
+  "web": "https://www.olavarria.gov.ar/",
+  "feed": "https://www.olavarria.gov.ar/feed/",
+  "busca": "https://www.olavarria.gov.ar/"
+ },
+ {
+  "nombre": "Diario El Tiempo de Azul",
+  "partido": "Azul",
+  "web": "https://www.diariotiempo.com.ar/",
+  "feed": "https://diariotiempo.com.ar/feed/"
+ },
+ {
+  "nombre": "Oh Laprida",
+  "partido": "Laprida",
+  "web": "https://www.ohlaprida.com.ar/",
+  "feed": "https://www.ohlaprida.com.ar/feed/"
+ },
+ {
+  "nombre": "La Noticia 1",
+  "partido": "Provincia",
+  "web": "https://www.lanoticia1.com/",
+  "feed": "https://lanoticia1apiv3.eleco.com.ar/feed-notes"
+ },
+ {
+  "nombre": "Convergencias",
+  "partido": "Saladillo",
+  "web": "https://convergencias.com.ar/",
+  "feed": "https://convergencias.com.ar/feed/",
+  "busca": "https://convergencias.com.ar/"
+ },
+ {
+  "nombre": "La Mañana",
+  "partido": "25 de Mayo",
+  "web": "https://www.lamanana.com.ar/",
+  "feed": "https://www.lamanana.com.ar/feed/",
+  "busca": "https://www.lamanana.com.ar/"
+ },
+ {
+  "nombre": "Chaves Digital",
+  "partido": "Adolfo Gonzales Chaves",
+  "web": "https://chavesdigital.com.ar/",
+  "feed": "https://chavesdigital.com.ar/feed/",
+  "busca": "https://chavesdigital.com.ar/"
+ },
+ {
+  "nombre": "La Verdad",
+  "partido": "Junín",
+  "web": "https://www.laverdadonline.com/",
+  "feed": "https://www.laverdadonline.com/feed/",
+  "busca": "https://www.laverdadonline.com/"
+ },
+ {
+  "nombre": "Junín Digital",
+  "partido": "Junín",
+  "web": "https://www.junindigital.com/",
+  "feed": "https://www.junindigital.com/feed/"
+ },
+ {
+  "nombre": "Punto Nueve",
+  "partido": "Balcarce",
+  "web": "https://puntonueve.com.ar/",
+  "feed": "https://puntonueve.com.ar/feed/",
+  "busca": "https://puntonueve.com.ar/"
+ },
+ {
+  "nombre": "Data Trenque",
+  "partido": "Trenque Lauquen",
+  "web": "https://datatrenque.com.ar/",
+  "feed": "https://datatrenque.com.ar/feed/",
+  "busca": "https://datatrenque.com.ar/"
+ },
+ {
+  "nombre": "Municipio de Trenque Lauquen",
+  "partido": "Trenque Lauquen",
+  "web": "https://www.trenquelauquen.gov.ar/",
+  "feed": "https://www.trenquelauquen.gov.ar/feed/",
+  "busca": "https://www.trenquelauquen.gov.ar/"
+ },
+ {
+  "nombre": "Ayacucho al Día",
+  "partido": "Ayacucho",
+  "web": "https://ayacuchoaldia.com.ar/",
+  "feed": "https://ayacuchoaldia.com.ar/feed/",
+  "busca": "https://ayacuchoaldia.com.ar/"
+ },
+ {
+  "nombre": "Ecos Diarios",
+  "partido": "Necochea",
+  "web": "https://www.elecos.com.ar/",
+  "feed": "https://ecosdiariosapiv3.eleco.com.ar/feed-notes"
+ },
+ {
+  "nombre": "NDEN",
+  "partido": "Necochea",
+  "web": "https://www.nden.com.ar/",
+  "feed": "https://www.nden.com.ar/rss"
+ },
+ {
+  "nombre": "El Nuevo Rojense",
+  "partido": "Rojas",
+  "web": "https://elnuevorojense.com.ar/",
+  "feed": "https://elnuevorojense.com.ar/feed/",
+  "busca": "https://elnuevorojense.com.ar/"
+ },
+ {
+  "nombre": "Master News",
+  "partido": "Rivadavia",
+  "web": "https://masternews.com.ar/",
+  "feed": "https://masternews.com.ar/feed/",
+  "busca": "https://masternews.com.ar/"
+ },
+ {
+  "nombre": "Cadena Nueve",
+  "partido": "9 de Julio",
+  "web": "https://www.cadenanueve.com/",
+  "feed": "https://www.cadenanueve.com/feed/",
+  "busca": "https://www.cadenanueve.com/"
+ },
+ {
+  "nombre": "La Voz de Bragado",
+  "partido": "Bragado",
+  "web": "https://lavozdebragado.com.ar/",
+  "feed": "https://lavozdebragado.com.ar/feed/",
+  "busca": "https://lavozdebragado.com.ar/"
+ },
+ {
+  "nombre": "La Brújula 24",
+  "partido": "Bahía Blanca",
+  "web": "https://www.labrujula24.com/",
+  "feed": "https://www.labrujula24.com/feed/",
+  "busca": "https://www.labrujula24.com/"
+ },
+ {
+  "nombre": "Municipio de Chacabuco",
+  "partido": "Chacabuco",
+  "web": "https://chacabuco.gob.ar/",
+  "feed": "https://chacabuco.gob.ar/feed/",
+  "busca": "https://chacabuco.gob.ar/"
+ },
+ {
+  "nombre": "Bichos de Campo",
+  "partido": "Agro nacional",
+  "web": "https://bichosdecampo.com/",
+  "feed": "https://bichosdecampo.com/feed/",
+  "busca": "https://bichosdecampo.com/"
+ },
+ {
+  "nombre": "CARBAP",
+  "partido": "Agro bonaerense",
+  "web": "https://carbap.org/",
+  "feed": "https://carbap.org/feed/",
+  "busca": "https://carbap.org/"
+ },
+ {
+  "nombre": "NewsDigitales",
+  "partido": "Provincia",
+  "web": "https://www.newsdigitales.com/",
+  "feed": "https://www.newsdigitales.com/rss"
+ },
+ {
+  "nombre": "25 Digital",
+  "partido": "25 de Mayo",
+  "web": "https://www.25digital.com.ar/",
+  "feed": "https://www.25digital.com.ar/index.php/feed/",
+  "busca": "https://www.25digital.com.ar/"
+ },
+ {
+  "nombre": "Infocampo",
+  "partido": "Agro nacional",
+  "web": "https://www.infocampo.com.ar/",
+  "feed": "https://www.infocampo.com.ar/feed/",
+  "busca": "https://www.infocampo.com.ar/"
+ },
+ {
+  "nombre": "Ruralnet",
+  "partido": "Agro nacional",
+  "web": "https://ruralnet.com.ar/",
+  "feed": "https://ruralnet.com.ar/feed/",
+  "busca": "https://ruralnet.com.ar/"
+ },
+ {
+  "nombre": "TodoAgro",
+  "partido": "Agro nacional",
+  "web": "https://www.todoagro.com.ar/",
+  "feed": "https://www.todoagro.com.ar/feed/",
+  "busca": "https://www.todoagro.com.ar/"
+ },
+ {
+  "nombre": "Agroverdad",
+  "partido": "Agro nacional",
+  "web": "https://agroverdad.com.ar/",
+  "feed": "https://agroverdad.com.ar/feed",
+  "busca": "https://agroverdad.com.ar/"
+ },
+ {
+  "nombre": "AgroNOA",
+  "partido": "Agro nacional",
+  "web": "https://agronoa.com.ar/",
+  "feed": "https://agronoa.com.ar/feed/",
+  "busca": "https://agronoa.com.ar/"
+ },
+ {
+  "nombre": "Rural Primicias",
+  "partido": "Agro nacional",
+  "web": "https://www.ruralprimicias.com.ar/",
+  "feed": "https://www.ruralprimicias.com.ar/feed/",
+  "busca": "https://www.ruralprimicias.com.ar/"
+ },
+ {
+  "nombre": "El Agrario",
+  "partido": "Agro nacional",
+  "web": "https://www.elagrario.com/",
+  "feed": "https://www.elagrario.com/feed/",
+  "busca": "https://www.elagrario.com/"
+ },
+ {
+  "nombre": "Más Producción",
+  "partido": "Agro nacional",
+  "web": "https://masproduccion.com/",
+  "feed": "https://masproduccion.com/feed/",
+  "busca": "https://masproduccion.com/"
+ },
+ {
+  "nombre": "Maquinac",
+  "partido": "Agro nacional",
+  "web": "https://maquinac.com/",
+  "feed": "https://maquinac.com/feed/",
+  "busca": "https://maquinac.com/"
+ },
+ {
+  "nombre": "Agrolink",
+  "partido": "Agro nacional",
+  "web": "https://agrolink.com.ar/",
+  "feed": "https://agrolink.com.ar/feed/",
+  "busca": "https://agrolink.com.ar/"
+ },
+ {
+  "nombre": "Horizonte A",
+  "partido": "Agro nacional",
+  "web": "https://horizonteadigital.com/",
+  "feed": "https://horizonteadigital.com/feed/",
+  "busca": "https://horizonteadigital.com/"
+ },
+ {
+  "nombre": "Coninagro",
+  "partido": "Agro nacional",
+  "web": "https://www.coninagro.org.ar/",
+  "feed": "https://www.coninagro.org.ar/feed/",
+  "busca": "https://www.coninagro.org.ar/"
+ },
+ {
+  "nombre": "Agrofy News",
+  "partido": "Agro nacional",
+  "web": "https://news.agrofy.com.ar/",
+  "feed": "https://news.agrofy.com.ar/rss.xml"
+ },
+ {
+  "nombre": "Noticias Agropecuarias",
+  "partido": "Agro nacional",
+  "web": "https://www.noticiasagropecuarias.com/",
+  "feed": "https://www.noticiasagropecuarias.com/feed/"
+ },
+ {
+  "nombre": "Construar",
+  "partido": "Obras",
+  "web": "https://www.construar.com.ar/",
+  "feed": "https://www.construar.com.ar/feed/",
+  "busca": "https://www.construar.com.ar/"
+ },
+ {
+  "nombre": "El Constructor",
+  "partido": "Obras",
+  "web": "https://elconstructor.com/",
+  "feed": "https://elconstructor.com/feed/",
+  "busca": "https://elconstructor.com/"
  }
 ]

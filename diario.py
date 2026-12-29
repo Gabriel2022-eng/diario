@@ -58,7 +58,7 @@ LOCAL = {"olavarria": re.compile(r"olavarr", re.I), "mar_del_plata": re.compile(
 TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plata y General Pueyrredon", "caminos_rurales": "caminos rurales y red vial rural", "ingenieria": "ingeniería, obras e infraestructura",
              "movilidad": "transporte colectivo de pasajeros: colectivos urbanos e interurbanos (servicio, líneas y recorridos, frecuencias, tarifas y boleto, subsidios, licitaciones, empresas, paros y conflictos, flota) y, "
                           "en segundo lugar, trenes y subtes como transporte público. No van choques, robos ni otros policiales, tránsito de autos, bicicletas, taxis, aplicaciones, camiones ni aviones"}
-CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 10, "ingenieria": 8, "movilidad": 10}
+CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 14, "ingenieria": 8, "movilidad": 10}
 AMBITOS = tuple(CUPO)
 CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
 EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|estados-unidos|europa|america|america-latina|asia|africa|oceania|"
@@ -74,6 +74,9 @@ def get(url, timeout=20, limite=None):
 
 def limpiar(s):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
+
+ATOM = "{http://www.w3.org/2005/Atom}"
 
 
 def leer_feed(urls, ambito_def, timeout=20):
@@ -96,8 +99,21 @@ def leer_feed(urls, ambito_def, timeout=20):
             titulo = limpiar(t("title"))
             if medio and titulo.endswith(" - " + medio):
                 titulo = titulo[: -len(medio) - 3]
-            desc = limpiar(t("description") or it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or "")
-            out.append({"titulo": titulo, "url": t("link"), "desc": desc[:350], "fecha": fecha, "medio": medio, "ambito_def": ambito_def})
+            cuerpo = it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""
+            desc = limpiar(t("description") or cuerpo)
+            out.append({"titulo": titulo, "url": t("link"), "desc": desc[:350], "fecha": fecha, "medio": medio, "ambito_def": ambito_def,
+                        "menciones": len(CAMINOS.findall(limpiar(cuerpo))) if ambito_def == "caminos_rurales" else 0})
+        for it in raiz.iter(ATOM + "entry"):  # El Eco de Tandil y los blogs usan Atom en vez de RSS
+            enlaces = {x.get("rel", "alternate"): x.get("href") for x in it.iter(ATOM + "link")}
+            try:
+                fecha = datetime.datetime.fromisoformat((it.findtext(ATOM + "published") or it.findtext(ATOM + "updated") or "").strip().replace("Z", "+00:00"))
+                if fecha.tzinfo is None:
+                    fecha = fecha.replace(tzinfo=datetime.timezone.utc)
+            except Exception:
+                continue
+            desc = limpiar(it.findtext(ATOM + "summary") or it.findtext(ATOM + "content") or "")
+            out.append({"titulo": limpiar(it.findtext(ATOM + "title")), "url": enlaces.get("alternate") or "", "desc": desc[:350], "fecha": fecha, "medio": "", "ambito_def": ambito_def,
+                        "menciones": len(CAMINOS.findall(desc)) if ambito_def == "caminos_rurales" else 0})
         if out:
             return out
     return []
@@ -132,6 +148,13 @@ CAMINOS_DEBIL = re.compile(r"ripio|enripiad|engranz|estabilizad|motoniveladora|a
 RURAL = re.compile(r"rural|campo|productor|chacra|agro|agropecuari|consorcio", re.I)
 
 
+# un crimen o un vuelco "en un camino rural" no es una nota sobre caminos
+POLICIAL = re.compile(r"asesin|homicid|crimen|femicid|muert[eoa]|falleci|detenid|detuvieron|robo|robaron|cuatrerismo|volc[oó]\b|vuelco|choque|choc[oó]\b|despist|siniestro|tiroteo|allanamiento", re.I)
+
+
+TITULO_CAMINOS = re.compile(r"\bcaminos?\b|red vial|ente vial|tasa vial|\bvial(es)?\b|motoniveladora", re.I)
+
+
 def es_caminos_rurales(texto):
     return bool(CAMINOS.search(texto) or (CAMINOS_DEBIL.search(texto) and RURAL.search(texto)))
 
@@ -140,9 +163,9 @@ def es_colectivo(n):
     return bool(COLECTIVO.search(n["titulo"] + " " + n["desc"]))
 
 
-def tema_gba(texto, horas):
+def tema_gba(texto, horas, titulo="", menciones=0):
     """Sección temática que le toca a una nota de los medios bonaerenses, según su contenido y antigüedad."""
-    if es_caminos_rurales(texto) and horas <= VENTANA_CAMINOS_H:
+    if (es_caminos_rurales(texto) or menciones >= 4) and not POLICIAL.search(titulo) and horas <= VENTANA_CAMINOS_H:
         return "caminos_rurales"
     if COLECTIVO.search(texto) and horas <= VENTANA_H and not NO_TEMA.search(texto):
         return "movilidad"
@@ -150,23 +173,34 @@ def tema_gba(texto, horas):
 
 
 def notas_gba(ahora, perfil):
-    """Notas sobre caminos rurales y transporte colectivo de los medios web del Mapa de Medios Bonaerenses (feeds listados en medios_gba.json)."""
+    """Notas sobre caminos rurales y transporte colectivo de los medios web del Mapa de Medios Bonaerenses (medios_gba.json).
+    Además del feed, que suele traer solo las últimas 10 notas, busca "caminos rurales" dentro de cada sitio que lo permite ("busca"). "caminos": false = conurbano, solo transporte."""
     try:
         medios = json.load(open(os.path.join(BASE, "medios_gba.json"), encoding="utf-8"))
     except Exception:
         return []
 
     def uno(m):
-        out = []
-        for n in leer_feed([m["feed"]], "caminos_rurales", timeout=12):
+        out, vistos = [], set()
+        notas = leer_feed([m["feed"]], "caminos_rurales", timeout=12)
+        if m.get("busca"):
+            notas = notas + leer_feed([m["busca"] + "?s=caminos+rurales&feed=rss2"], "caminos_rurales", timeout=15)
+        for n in notas:
+            if n["url"] in vistos:
+                continue
+            vistos.add(n["url"])
             t = n["titulo"] + " " + n["desc"]
             horas = (ahora - n["fecha"]).total_seconds() / 3600
-            n["tema"] = tema_gba(t, horas)
+            n["tema"] = tema_gba(t, horas, n["titulo"], n["menciones"])
+            if n["tema"] == "caminos_rurales" and m.get("caminos") is False:
+                continue
             if not n["titulo"] or not n["tema"] or EXTERIOR.search(n["url"]):
                 continue
             n["fuente"] = m["nombre"]
             n["puntaje"] = max(0, 1 - horas / (VENTANA_CAMINOS_H if n["tema"] == "caminos_rurales" else VENTANA_H)) + sum(
                 w for k, w in perfil.get("palabras", {}).items() if k.lower() in t.lower())
+            if n["tema"] == "caminos_rurales":  # primero las que tratan de caminos, después las que solo los mencionan
+                n["puntaje"] += 20 if es_caminos_rurales(n["titulo"]) or TITULO_CAMINOS.search(n["titulo"]) else 10 if es_caminos_rurales(t) else 0
             out.append(n)
         return out
 
