@@ -45,12 +45,26 @@ FUENTES = [
     ("lanacion_eco", "La Nación", ["https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/economia/?outputType=xml"], "nacional"),
     ("infobae_eco", "Infobae", ["https://www.infobae.com/arc/outboundfeeds/rss/category/economia/"], "nacional"),
 ]
+HIDRO = re.compile(r"inundaci|inundad|inundar|\bcrecidas?\b|anegamient|anegad|hidrol[oó]g|h[ií]dric|hidr[aá]ulic|hidrom[eé]tric|\bcuencas?\b|sequ[ií]a|fre[aá]tic|\bnapas?\b|acu[ií]fero|aguas? subterr[aá]nea|\bbajante\b|"
+                   r"desborde? (de|del|el) (r[ií]o|arroyo|canal)|desbord[oó]|(nivel|altura|caudal) (del|de los|de la) (r[ií]os?|laguna|arroyo)|r[ií]o salado|sudestada|escurrimiento|desag[uü]es? pluvial|evacuad[oa]s por|"
+                   r"embalse|represa|(?-i:El Niño|S[uú]per ?[Nn]iño)\b|(evento|fen[oó]meno|fase|episodio)( de)? la niña\b|lluvias? (extrem|r[eé]cord|torrencial|hist[oó]ric|acumulad|intensas)|temporal de lluvia|dragado del|glaciar", re.I)
+# la pelea política alrededor de una inundación va en Nacional; Hidrología es para el agua en sí
+POLITICO = re.compile(r"milei|kicillof|santilli|katopodis|bianco|quirno|peronis|libertari|oficialis|oposici[oó]n|campaña|gobernador|diputad|senador|ministro", re.I)
+VENTANA_HIDRO_H = 72
+
+
+def es_hidro(titulo):
+    return bool(HIDRO.search(titulo)) and not POLITICO.search(titulo)
+
+
+
 # secciones temáticas: se arman filtrando por palabras clave el conjunto de todos los medios
 TEMAS = {
     "caminos_rurales": re.compile(r"camino[s]? rural|red vial rural|caminos? de tierra|consorcio[s]? caminero|vialidad rural|calles de tierra|caminos? vecinal", re.I),
     "ingenieria": re.compile(r"ingenier|obra p[uú]blica|hidr[aá]ulic|infraestructura|puente|autopista|ruta nacional|ruta provincial|vialidad (nacional|provincial)|obras? viales?|licitaci[oó]n|dique|acueducto|cloaca|represa|viaducto", re.I),
     "movilidad": re.compile(r"transporte (p[uú]blico|colectivo|urbano|interurbano|automotor|de pasajeros)|(?<!convenio )(?<!convenios )(?<!inconsciente )\bcolectivos?\b(?! de trabajo)|colectiver|\bbondis?\b|\bmicros\b|"
                             r"\b(?-i:UTA|AMBA|SUBE)\b|boleto|\btren(es)?\b|\bsubtes?\b|ferrocarril|ferroviari|metrob[uú]s", re.I),
+    "hidrologia": HIDRO,
 }
 # Movilidad va enfocada en el transporte colectivo de pasajeros: esas notas entran primero; trenes y subtes completan
 COLECTIVO = re.compile(r"transporte (p[uú]blico|colectivo|urbano|interurbano|automotor|de pasajeros)|(?<!convenio )(?<!convenios )(?<!inconsciente )\bcolectivos?\b(?! de trabajo)|colectiver|\bbondis?\b|"
@@ -58,8 +72,10 @@ COLECTIVO = re.compile(r"transporte (p[uú]blico|colectivo|urbano|interurbano|au
 LOCAL = {"olavarria": re.compile(r"olavarr", re.I), "mar_del_plata": re.compile(r"mar del plata|marplatens|pueyrredon|bat[aá]n|aldosivi", re.I)}
 TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plata y General Pueyrredon", "caminos_rurales": "caminos rurales y red vial rural", "ingenieria": "ingeniería, obras e infraestructura",
              "movilidad": "transporte colectivo de pasajeros: colectivos urbanos e interurbanos (servicio, líneas y recorridos, frecuencias, tarifas y boleto, subsidios, licitaciones, empresas, paros y conflictos, flota) y, "
-                          "en segundo lugar, trenes y subtes como transporte público. No van choques, robos ni otros policiales, tránsito de autos, bicicletas, taxis, aplicaciones, camiones ni aviones"}
-CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 14, "ingenieria": 8, "movilidad": 10}
+                          "en segundo lugar, trenes y subtes como transporte público. No van choques, robos ni otros policiales, tránsito de autos, bicicletas, taxis, aplicaciones, camiones ni aviones",
+             "hidrologia": "hidrología y recursos hídricos: ríos, arroyos, lagunas y cuencas, crecidas, bajantes, inundaciones y anegamientos, sequías, napas y acuíferos, lluvias extremas y pronósticos de El Niño o La Niña, "
+                           "alertas y monitoreo hidrológico, manejo del agua, obras hidráulicas y de drenaje, y estudios científicos sobre el agua. No van las disputas o recorridas de políticos por una inundación, ni el pronóstico del tiempo diario, ni el turismo en lagunas o ríos"}
+CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 14, "ingenieria": 8, "movilidad": 10, "hidrologia": 10}
 AMBITOS = tuple(CUPO)
 CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
 EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|estados-unidos|europa|america|america-latina|asia|africa|oceania|"
@@ -164,12 +180,19 @@ def es_colectivo(n):
     return bool(COLECTIVO.search(n["titulo"] + " " + n["desc"]))
 
 
+def es_foco(ambito, n):
+    """Notas que definen a su sección: entran primero y no se repiten en las secciones generales ni locales."""
+    return (ambito == "movilidad" and es_colectivo(n)) or (ambito == "hidrologia" and es_hidro(n["titulo"]))
+
+
 def tema_gba(texto, horas, titulo="", menciones=0):
     """Sección temática que le toca a una nota de los medios bonaerenses, según su contenido y antigüedad."""
     if (es_caminos_rurales(texto) or menciones >= 4) and not POLICIAL.search(titulo) and horas <= VENTANA_CAMINOS_H:
         return "caminos_rurales"
     if COLECTIVO.search(texto) and horas <= VENTANA_H and not NO_TEMA.search(texto):
         return "movilidad"
+    if HIDRO.search(texto) and horas <= VENTANA_HIDRO_H and not NO_TEMA.search(texto):
+        return "hidrologia"
     return None
 
 
@@ -198,7 +221,7 @@ def notas_gba(ahora, perfil):
             if not n["titulo"] or not n["tema"] or EXTERIOR.search(n["url"]):
                 continue
             n["fuente"] = m["nombre"]
-            n["puntaje"] = max(0, 1 - horas / (VENTANA_CAMINOS_H if n["tema"] == "caminos_rurales" else VENTANA_H)) + sum(
+            n["puntaje"] = max(0, 1 - horas / {"caminos_rurales": VENTANA_CAMINOS_H, "hidrologia": VENTANA_HIDRO_H}.get(n["tema"], VENTANA_H)) + sum(
                 w for k, w in perfil.get("palabras", {}).items() if k.lower() in t.lower())
             if n["tema"] == "caminos_rurales":  # primero las que tratan de caminos, después las que solo los mencionan
                 n["puntaje"] += 20 if es_caminos_rurales(n["titulo"]) or TITULO_CAMINOS.search(n["titulo"]) else 10 if es_caminos_rurales(t) else 0
@@ -239,15 +262,14 @@ def recolectar():
         buckets[amb] = [n for n in pool if n["local"] == amb][:40]
         estado["Local " + amb] = len(buckets[amb])
     for amb, rx in TEMAS.items():
-        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"]) and not NO_TEMA.search(n["titulo"] + " " + n["desc"])), key=lambda n: (not (amb == "movilidad" and es_colectivo(n)), -n["puntaje"]))[:30]
+        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"]) and not NO_TEMA.search(n["titulo"] + " " + n["desc"])), key=lambda n: (not es_foco(amb, n), -n["puntaje"]))[:30]
         buckets[amb] = cand
         estado["Tema " + amb] = len(cand)
     extra = notas_gba(ahora, perfil)
-    for amb in ("caminos_rurales", "movilidad"):
+    for amb in ("caminos_rurales", "movilidad", "hidrologia"):
         vistos_t = {n["url"] for n in buckets[amb]}
         suma = [n for n in extra if n["tema"] == amb and n["url"] not in vistos_t]
-        foco = (lambda n: amb == "movilidad" and es_colectivo(n))
-        buckets[amb] = sorted(buckets[amb] + suma, key=lambda n: (not foco(n), -n["puntaje"]))[:40]
+        buckets[amb] = sorted(buckets[amb] + suma, key=lambda n: (not es_foco(amb, n), -n["puntaje"]))[:40]
         estado[f"Tema {amb} (con medios GBA)"] = len(buckets[amb])
     log("recolectadas:", estado)
     global ESTADO
@@ -430,8 +452,8 @@ def agrupar(nombre, cands):
         out.append({"notas": [cands[i] for i in ids], "categoria": cat, "ambito": amb if amb in AMBITOS else "nacional"})
     if not out:
         raise RuntimeError("sin temas")
-    del_tema = {"caminos_rurales": es_caminos_rurales, "movilidad": lambda t: COLECTIVO.search(t) and not POLICIAL.search(t)}.get(nombre)
-    if del_tema:  # el modelo omite notas válidas de forma despareja: las que tratan el tema en el título entran igual (después se validan y se unifican)
+    del_tema = {"caminos_rurales": es_caminos_rurales, "movilidad": lambda t: COLECTIVO.search(t) and not POLICIAL.search(t), "hidrologia": es_hidro}.get(nombre)
+    if del_tema and not (nombre == "hidrologia" and len(out) >= CUPO[nombre]):  # el modelo omite notas válidas de forma despareja: las que tratan el tema en el título entran igual (después se validan y se unifican)
         puestas = {n["url"] for t in out for n in t["notas"]}
         sueltas = [n for n in cands if n["url"] not in puestas and del_tema(n["titulo"])]
         out += [{"notas": [n], "categoria": "sociedad", "ambito": nombre} for n in sueltas]
@@ -528,6 +550,7 @@ CRITERIOS = {
     "caminos_rurales": "trata del estado, las obras, el mantenimiento, el financiamiento (incluida la tasa vial), los reclamos o las herramientas para reportar problemas de caminos rurales o de la red vial rural",
     "ingenieria": "trata de obras de infraestructura, ingeniería civil, hidráulica o vial, o proyectos técnicos de construcción (NO obituarios, educación general ni política)",
     "movilidad": "trata de la actualidad del transporte público de pasajeros en Argentina (colectivos, trenes o subtes): servicio, recorridos, tarifas, subsidios, licitaciones, empresas, paros, flota u obras (NO choques ni policiales, tránsito de autos, bicicletas, taxis, camiones ni aviones, ni notas históricas o de modelos antiguos o extranjeros)",
+    "hidrologia": "trata del agua en Argentina o en cuencas que la afectan: ríos, crecidas, inundaciones, anegamientos, sequías, napas, acuíferos, lluvias extremas, El Niño, monitoreo, manejo hídrico, obras hidráulicas o ciencia del agua (NO disputas, recorridas o declaraciones de políticos, pronóstico diario ni turismo)",
 }
 
 
@@ -806,9 +829,9 @@ def main():
         t["pop"] = len(t["medios"])
         t["score"] = max(n["puntaje"] for n in t["notas"]) + perfil.get("categorias", {}).get(t["categoria"], 0) + perfil.get("ambitos", {}).get(t["ambito"], 0)
     for t in temas:
-        t["foco"] = t["ambito"] == "movilidad" and any(es_colectivo(n) for n in t["notas"])
-    # las de transporte colectivo que entran en Movilidad se quedan ahí: no se repiten en las secciones generales ni locales
-    foco = sorted((t for t in temas if t["foco"]), key=lambda t: (-t["pop"], -t["score"]))[: CUPO["movilidad"]]
+        t["foco"] = any(es_foco(t["ambito"], n) for n in t["notas"])
+    # las de foco que entran en Movilidad o Hidrología se quedan ahí: no se repiten en las secciones generales ni locales
+    foco = [t for amb in ("movilidad", "hidrologia") for t in sorted((t for t in temas if t["foco"] and t["ambito"] == amb), key=lambda t: (-t["pop"], -t["score"]))[: CUPO[amb]]]
     usadas = {n["url"] for t in foco for n in t["notas"]}
     for t in sorted(temas, key=lambda t: t["ambito"] in TEMAS):  # después las generales y locales, y al final las temáticas
         if any(t is f for f in foco):

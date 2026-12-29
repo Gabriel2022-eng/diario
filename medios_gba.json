@@ -1545,5 +1545,61 @@
   "web": "https://elconstructor.com/",
   "feed": "https://elconstructor.com/feed/",
   "busca": "https://elconstructor.com/"
+ },
+ {
+  "nombre": "Meteored",
+  "partido": "Agua y clima",
+  "web": "https://www.meteored.com.ar/",
+  "feed": "https://www.meteored.com.ar/feed/",
+  "caminos": false
+ },
+ {
+  "nombre": "APF Digital",
+  "partido": "Agua y clima",
+  "web": "https://www.apfdigital.com.ar/",
+  "feed": "https://www.apfdigital.com.ar/rss/noticias",
+  "caminos": false
+ },
+ {
+  "nombre": "Autoridad del Agua (PBA)",
+  "partido": "Agua y clima",
+  "web": "https://ada.gba.gov.ar/",
+  "feed": "https://ada.gba.gov.ar/feed/",
+  "caminos": false
+ },
+ {
+  "nombre": "Comité de la Cuenca del Plata",
+  "partido": "Agua y clima",
+  "web": "https://cicplata.org/",
+  "feed": "https://cicplata.org/feed/",
+  "caminos": false
+ },
+ {
+  "nombre": "COIRCO",
+  "partido": "Agua y clima",
+  "web": "https://www.coirco.gov.ar/",
+  "feed": "https://www.coirco.gov.ar/feed/",
+  "caminos": false
+ },
+ {
+  "nombre": "Noticias Ambientales",
+  "partido": "Agua y clima",
+  "web": "https://noticiasambientales.com/",
+  "feed": "https://noticiasambientales.com/feed/",
+  "caminos": false
+ },
+ {
+  "nombre": "Sin Mordaza",
+  "partido": "Agua y clima",
+  "web": "https://sinmordaza.com/",
+  "feed": "https://sinmordaza.com/feed",
+  "caminos": false
+ },
+ {
+  "nombre": "Globalports",
+  "partido": "Agua y clima",
+  "web": "https://www.globalports.com.ar/",
+  "feed": "https://www.globalports.com.ar/feed/",
+  "caminos": false
  }
 ]
