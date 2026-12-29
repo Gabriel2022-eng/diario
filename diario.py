@@ -316,6 +316,7 @@ CONTROL = os.environ.get("DIARIO_CONTROL", "qwen/qwen4-35b-a3b")  # el control l
 CONTROL_S = 420  # tope de espera total para el modelo de control, que suele estar saturado
 _ultimo = threading.local()  # modelo que contestó la última consulta de cada hilo
 CONTROLES = collections.Counter()  # tandas controladas por cada modelo
+PARTICIPARON = collections.Counter()  # respuestas útiles de cada modelo en toda la corrida (agrupar, redactar, controlar, unificar, rumores)
 _control = {"desde": None}
 
 
@@ -330,6 +331,7 @@ def controlar(prompt, max_tokens=3000):
         try:
             res = json_de(_consultar(CONTROL, prompt, max_tokens, min(180, resta)) or "")
             CONTROLES[CONTROL] += 1
+            PARTICIPARON[CONTROL] += 1
             return res
         except Exception as ex:
             log(f"  control con {CONTROL}, intento {intento + 1}: {str(ex)[:80]}")
@@ -373,6 +375,7 @@ def nemotron(prompt, max_tokens=4000, timeout=75):
             if not contenido:
                 raise RuntimeError(f"{modelo} devolvió contenido vacío")
             _ultimo.modelo = modelo
+            PARTICIPARON[modelo] += 1
             return contenido
         except urllib.error.HTTPError as ex:
             if ex.code in (403, 404, 410):  # NVIDIA retiró el modelo o la cuenta ya no lo tiene
@@ -897,8 +900,6 @@ def main():
     os.makedirs(os.path.join(BASE, "datos"), exist_ok=True)
     json.dump(textos, open(os.path.join(BASE, "datos", "fuentes.json"), "w", encoding="utf-8"), ensure_ascii=False)
     json.dump({k: v for k, v in ESTADO.items() if not k.startswith(("Tema", "Local"))}, open(os.path.join(BASE, "datos", "estado.json"), "w", encoding="utf-8"), ensure_ascii=False)
-    json.dump({"redaccion": dict(collections.Counter(t["modelo"] for t in elegidos if t.get("usadas") and t.get("modelo"))), "control": dict(CONTROLES)},
-              open(os.path.join(BASE, "datos", "modelos.json"), "w", encoding="utf-8"))
     tx = []
     try:
         tx = tendencias_x()
@@ -909,6 +910,8 @@ def main():
         json.dump(chismes([t["nombre"] for t in tx]), open(os.path.join(BASE, "datos", "chismes.json"), "w", encoding="utf-8"), ensure_ascii=False)
     except Exception as ex:
         log("Chismes omitidos:", str(ex)[:100])
+    json.dump({"redaccion": dict(collections.Counter(t["modelo"] for t in elegidos if t.get("usadas") and t.get("modelo"))), "control": dict(CONTROLES), "participaron": dict(PARTICIPARON)},
+              open(os.path.join(BASE, "datos", "modelos.json"), "w", encoding="utf-8"))
     json.dump({"fuente": "Diario", "fecha": datetime.date.today().isoformat(), "noticias": noticias},
               open(os.path.join(BASE, "datos", "diario.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     r = subprocess.run([sys.executable, os.path.join(BASE, "generar.py")], capture_output=True, text=True, encoding="utf-8")
