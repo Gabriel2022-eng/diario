@@ -399,6 +399,11 @@ def agrupar(nombre, cands):
         out.append({"notas": [cands[i] for i in ids], "categoria": cat, "ambito": amb if amb in AMBITOS else "nacional"})
     if not out:
         raise RuntimeError("sin temas")
+    if nombre == "caminos_rurales":  # el modelo omite notas válidas de forma despareja: las que hablan de caminos en el título entran igual (después se validan y se unifican)
+        puestas = {n["url"] for t in out for n in t["notas"]}
+        sueltas = [n for n in cands if n["url"] not in puestas and es_caminos_rurales(n["titulo"])]
+        out += [{"notas": [n], "categoria": "sociedad", "ambito": nombre} for n in sueltas]
+        log(f"caminos rurales: {len(out)} temas, {len(sueltas)} rescatados")
     return out
 
 
