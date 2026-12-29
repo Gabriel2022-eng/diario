@@ -383,7 +383,7 @@ def main():
                + "</ol></aside></div></section>" + tendencias() + chismes())
     secs, nav = [], []
     for clave, nombre, color in SECC:
-        its = [n for n in orden if n["ambito"] == clave and id(n) not in usados]
+        its = sorted((n for n in orden if n["ambito"] == clave and id(n) not in usados), key=lambda n: -n.get("prioridad", 0))
         if not its:
             continue
         nav.append(f'<a href="#{clave}" style="--a:{color}">{nombre}<i>{len(its)}</i></a>')

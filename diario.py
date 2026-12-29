@@ -53,8 +53,33 @@ POLITICO = re.compile(r"milei|kicillof|santilli|katopodis|bianco|quirno|peronis|
 VENTANA_HIDRO_H = 72
 
 
+# Hidrología prioriza la cuenca del río Salado bonaerense (el Salado del Norte, en Santa Fe y Santiago del Estero, no es el mismo)
+SALADO = re.compile(r"(cuenca|r[ií]o|plan maestro|dragado|obras?|canalizaci[oó]n) (integral )?(del |de la cuenca del )?(r[ií]o )?salado|lagunas encadenadas|vallimanca|la picasa", re.I)
+CUERPOS_SALADO = re.compile(r"arroyo (tapalqu[eé]|del azul|azul|las flores|los huesos|langueyú|chapaleof[uú]|san miguel)|laguna (de )?(g[oó]mez|mar chiquita|el carpincho|monte|chascom[uú]s|bragado|lobos|navarro|alsina|cochic[oó])|canal (16|jauretche)\b", re.I)
+AGUA = re.compile(r"cloaca|contaminaci|vertido|vertedero|vuelco[s]? (de|al|a la)|calidad del agua|cianobacteria|mortandad|saneamiento|compuerta|terrapl[eé]n|limpieza de|canaliz|nivel de agua", re.I)
+PARTIDOS_SALADO = ("Junín|Chacabuco|Bragado|Alberti|Chivilcoy|25 de Mayo|9 de Julio|Nueve de Julio|Lincoln|General Viamonte|General Arenales|Leandro N. Alem|Florentino Ameghino|General Pinto|General Villegas|Rivadavia|"
+                   "Trenque Lauquen|Pehuajó|Hipólito Yrigoyen|Carlos Casares|Carlos Tejedor|Daireaux|Bolívar|Saladillo|Roque Pérez|Lobos|Navarro|San Miguel del Monte|Monte|General Paz|General Belgrano|Las Flores|Chascomús|Lezama|Pila|"
+                   "Castelli|Dolores|General Guido|Maipú|Olavarría|Azul|Tapalqué|Rauch|Ayacucho|Tandil|Laprida|General La Madrid|General Alvear|Benito Juárez").split("|")
+_AMBIGUOS = {"Monte", "Azul", "Pila", "Dolores", "Navarro", "Lobos", "Maipú", "Rivadavia", "Castelli"}  # también son otras palabras u otros lugares
+EN_SALADO = re.compile(r"\b(" + "|".join(re.escape(p) for p in PARTIDOS_SALADO if p not in _AMBIGUOS) + r")\b")
+OTRO_SALADO = re.compile(r"santa fe|santiago del estero|chaco|corrientes|formosa|entre r[ií]os|litoral|paraguay|paran[aá]\b|uruguay|puente (general )?belgrano|salta\b|mendoza|la pampa|c[oó]rdoba|san juan|neuqu[eé]n", re.I)
+VENTANA_SALADO_H = 336  # como en caminos rurales, son pocas notas: se miran dos semanas
+
+
+def nivel_salado(n):
+    """2: trata del río Salado o su cuenca; 1: hidrología en un partido de la cuenca; 0: el resto."""
+    t = n["titulo"] + " " + n["desc"]
+    if OTRO_SALADO.search(n["titulo"]):
+        return 0
+    if POLICIAL.search(n["titulo"]) or re.search(r"\bun auto\b|herederos|edicto", n["titulo"], re.I):
+        return 0
+    if SALADO.search(t) or (CUERPOS_SALADO.search(t) and (HIDRO.search(t) or AGUA.search(t))):
+        return 2
+    return int(bool(HIDRO.search(n["titulo"]) and (EN_SALADO.search(t) or n.get("partido") in PARTIDOS_SALADO)))
+
+
 def es_hidro(titulo):
-    return bool(HIDRO.search(titulo)) and not POLITICO.search(titulo)
+    return bool(HIDRO.search(titulo)) and (not POLITICO.search(titulo) or bool(SALADO.search(titulo)))
 
 
 
@@ -74,7 +99,7 @@ TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plat
              "movilidad": "transporte colectivo de pasajeros: colectivos urbanos e interurbanos (servicio, líneas y recorridos, frecuencias, tarifas y boleto, subsidios, licitaciones, empresas, paros y conflictos, flota) y, "
                           "en segundo lugar, trenes y subtes como transporte público. No van choques, robos ni otros policiales, tránsito de autos, bicicletas, taxis, aplicaciones, camiones ni aviones",
              "hidrologia": "hidrología y recursos hídricos: ríos, arroyos, lagunas y cuencas, crecidas, bajantes, inundaciones y anegamientos, sequías, napas y acuíferos, lluvias extremas y pronósticos de El Niño o La Niña, "
-                           "alertas y monitoreo hidrológico, manejo del agua, obras hidráulicas y de drenaje, y estudios científicos sobre el agua. No van las disputas o recorridas de políticos por una inundación, ni el pronóstico del tiempo diario, ni el turismo en lagunas o ríos"}
+                           "alertas y monitoreo hidrológico, contaminación y calidad del agua, manejo del agua, obras hidráulicas y de drenaje, y estudios científicos sobre el agua. No van las disputas o recorridas de políticos por una inundación, ni el pronóstico del tiempo diario, ni el turismo en lagunas o ríos"}
 CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 14, "ingenieria": 8, "movilidad": 10, "hidrologia": 10}
 AMBITOS = tuple(CUPO)
 CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
@@ -182,7 +207,7 @@ def es_colectivo(n):
 
 def es_foco(ambito, n):
     """Notas que definen a su sección: entran primero y no se repiten en las secciones generales ni locales."""
-    return (ambito == "movilidad" and es_colectivo(n)) or (ambito == "hidrologia" and es_hidro(n["titulo"]))
+    return (ambito == "movilidad" and es_colectivo(n)) or (ambito == "hidrologia" and (es_hidro(n["titulo"]) or nivel_salado(n) == 2))
 
 
 def tema_gba(texto, horas, titulo="", menciones=0):
@@ -209,19 +234,24 @@ def notas_gba(ahora, perfil):
         notas = leer_feed([m["feed"]], "caminos_rurales", timeout=12)
         if m.get("busca"):
             notas = notas + leer_feed([m["busca"] + "?s=caminos+rurales&feed=rss2"], "caminos_rurales", timeout=15)
+            if m["partido"] in PARTIDOS_SALADO or m["partido"].startswith("Agro"):
+                notas = notas + leer_feed([m["busca"] + "?s=rio+salado&feed=rss2"], "caminos_rurales", timeout=15)
         for n in notas:
             if n["url"] in vistos:
                 continue
             vistos.add(n["url"])
             t = n["titulo"] + " " + n["desc"]
             horas = (ahora - n["fecha"]).total_seconds() / 3600
+            n["partido"] = m["partido"]
             n["tema"] = tema_gba(t, horas, n["titulo"], n["menciones"])
+            if n["tema"] != "caminos_rurales" and horas <= VENTANA_SALADO_H and nivel_salado(n) and (HIDRO.search(t) or AGUA.search(t)):
+                n["tema"] = "hidrologia"
             if n["tema"] == "caminos_rurales" and m.get("caminos") is False:
                 continue
             if not n["titulo"] or not n["tema"] or EXTERIOR.search(n["url"]):
                 continue
             n["fuente"] = m["nombre"]
-            n["puntaje"] = max(0, 1 - horas / {"caminos_rurales": VENTANA_CAMINOS_H, "hidrologia": VENTANA_HIDRO_H}.get(n["tema"], VENTANA_H)) + sum(
+            n["puntaje"] = max(0, 1 - horas / {"caminos_rurales": VENTANA_CAMINOS_H, "hidrologia": VENTANA_SALADO_H if nivel_salado(n) else VENTANA_HIDRO_H}.get(n["tema"], VENTANA_H)) + sum(
                 w for k, w in perfil.get("palabras", {}).items() if k.lower() in t.lower())
             if n["tema"] == "caminos_rurales":  # primero las que tratan de caminos, después las que solo los mencionan
                 n["puntaje"] += 20 if es_caminos_rurales(n["titulo"]) or TITULO_CAMINOS.search(n["titulo"]) else 10 if es_caminos_rurales(t) else 0
@@ -269,8 +299,10 @@ def recolectar():
     for amb in ("caminos_rurales", "movilidad", "hidrologia"):
         vistos_t = {n["url"] for n in buckets[amb]}
         suma = [n for n in extra if n["tema"] == amb and n["url"] not in vistos_t]
-        buckets[amb] = sorted(buckets[amb] + suma, key=lambda n: (not es_foco(amb, n), -n["puntaje"]))[:40]
+        buckets[amb] = sorted(buckets[amb] + suma, key=lambda n: (amb == "hidrologia" and -nivel_salado(n), not es_foco(amb, n), -n["puntaje"]))[:40]
         estado[f"Tema {amb} (con medios GBA)"] = len(buckets[amb])
+    buckets["hidrologia"].sort(key=lambda n: -nivel_salado(n))  # orden estable: Salado, partidos de la cuenca y después el resto
+    estado["Tema cuenca del Salado"] = sum(nivel_salado(n) > 0 for n in buckets["hidrologia"])
     log("recolectadas:", estado)
     global ESTADO
     ESTADO = estado
@@ -439,6 +471,7 @@ def agrupar(nombre, cands):
     prompt = ("Sos editor de un diario argentino. Recibís notas en formato indice|medio|titulo|extracto. Agrupá las que cuentan el MISMO hecho "
               "(aunque las firmen medios distintos). Un tema agrupa SOLO notas del mismo hecho concreto (mismo suceso, anuncio o declaración): nunca uses un grupo como categoría, como lista de descartadas ni para juntar temas parecidos; una nota sin par va sola o no se incluye. SOLO Argentina: hechos ocurridos en el país o que lo involucren directamente; descartá lo demás, "
               "y también avisos, horóscopo, recetas y relleno. " + regla +
+              ("PRIORIDAD: incluí primero todas las notas sobre la cuenca del río Salado bonaerense y los partidos que la integran, y después el resto. " if nombre == "hidrologia" else "") +
               f"Devolvé como máximo {CUPO.get(nombre, 24) + 6} temas, priorizando los que cubren más medios. Respondé únicamente un array JSON: "
               '[{"ids":[0,5],"categoria":"politica|economia|sociedad|policiales|deportes|espectaculos|otra","ambito":"..."}]\n\n' + lineas)
     out, usados = [], set()
@@ -456,9 +489,13 @@ def agrupar(nombre, cands):
     if not out:
         raise RuntimeError("sin temas")
     del_tema = {"caminos_rurales": es_caminos_rurales, "movilidad": lambda t: COLECTIVO.search(t) and not POLICIAL.search(t), "hidrologia": es_hidro}.get(nombre)
-    if del_tema and not (nombre == "hidrologia" and len(out) >= CUPO[nombre]):  # el modelo omite notas válidas de forma despareja: las que tratan el tema en el título entran igual (después se validan y se unifican)
+    if nombre == "hidrologia" and len(out) >= CUPO[nombre]:  # ya hay de sobra: solo se rescatan las del Salado
+        del_tema, salado = es_hidro, True
+    else:
+        salado = False
+    if del_tema:  # el modelo omite notas válidas de forma despareja: las que tratan el tema en el título entran igual (después se validan y se unifican)
         puestas = {n["url"] for t in out for n in t["notas"]}
-        sueltas = [n for n in cands if n["url"] not in puestas and del_tema(n["titulo"])]
+        sueltas = [n for n in cands if n["url"] not in puestas and del_tema(n["titulo"]) and (not salado or nivel_salado(n))]
         out += [{"notas": [n], "categoria": "sociedad", "ambito": nombre} for n in sueltas]
         log(f"{nombre}: {len(out)} temas, {len(sueltas)} rescatados")
     return out
@@ -553,7 +590,7 @@ CRITERIOS = {
     "caminos_rurales": "trata del estado, las obras, el mantenimiento, el financiamiento (incluida la tasa vial), los reclamos o las herramientas para reportar problemas de caminos rurales o de la red vial rural",
     "ingenieria": "trata de obras de infraestructura, ingeniería civil, hidráulica o vial, o proyectos técnicos de construcción (NO obituarios, educación general ni política)",
     "movilidad": "trata de la actualidad del transporte público de pasajeros en Argentina (colectivos, trenes o subtes): servicio, recorridos, tarifas, subsidios, licitaciones, empresas, paros, flota u obras (NO choques ni policiales, tránsito de autos, bicicletas, taxis, camiones ni aviones, ni notas históricas o de modelos antiguos o extranjeros)",
-    "hidrologia": "trata del agua en Argentina o en cuencas que la afectan: ríos, crecidas, inundaciones, anegamientos, sequías, napas, acuíferos, lluvias extremas, El Niño, monitoreo, manejo hídrico, obras hidráulicas o ciencia del agua (NO disputas, recorridas o declaraciones de políticos, pronóstico diario ni turismo)",
+    "hidrologia": "trata del agua en Argentina o en cuencas que la afectan: ríos, crecidas, inundaciones, anegamientos, sequías, napas, acuíferos, lluvias extremas, El Niño, monitoreo, contaminación de ríos y lagunas, manejo hídrico, obras hidráulicas o ciencia del agua (NO disputas, recorridas o declaraciones de políticos, pronóstico diario ni turismo)",
 }
 
 
@@ -762,6 +799,7 @@ def unificar_repetidas(noticias):
             log(f"  repetida: {noticias[i]['titulo'][:70]} -> {n['titulo'][:70]}")
             vistas = {f["url"] for f in n["fuentes"]}
             n["fuentes"] += [f for f in noticias[i]["fuentes"] if f["url"] not in vistas]
+            n["prioridad"] = max(n.get("prioridad", 0), noticias[i].get("prioridad", 0))
             if n["ambito"] == "nacional":  # la sección más específica gana
                 n["ambito"] = noticias[i]["ambito"]
             medios = sorted({f["medio"] for f in n["fuentes"]})
@@ -792,7 +830,7 @@ def fusionar_24h(nuevas, unificar=True):
     salida = []
     for amb in AMBITOS:  # las nuevas siempre entran; las viejas completan hasta el doble del cupo de la sección
         nuevas_amb = [n for n in nuevas if n["ambito"] == amb]
-        viejas = sorted((p for p in conservadas if p["ambito"] == amb), key=lambda p: (p["pop"], p["cargada"]), reverse=True)
+        viejas = sorted((p for p in conservadas if p["ambito"] == amb), key=lambda p: (p.get("prioridad", 0), p["pop"], p["cargada"]), reverse=True)
         salida += nuevas_amb + viejas[: max(0, CUPO[amb] * 2 - len(nuevas_amb))]
     log(f"notas: {len(nuevas)} nuevas + {len(salida) - len(nuevas)} de corridas anteriores (últimas {VIDA_H} h)")
     if unificar:
@@ -833,8 +871,9 @@ def main():
         t["score"] = max(n["puntaje"] for n in t["notas"]) + perfil.get("categorias", {}).get(t["categoria"], 0) + perfil.get("ambitos", {}).get(t["ambito"], 0)
     for t in temas:
         t["foco"] = any(es_foco(t["ambito"], n) for n in t["notas"])
+        t["salado"] = max(nivel_salado(n) for n in t["notas"]) if t["ambito"] == "hidrologia" else 0
     # las de foco que entran en Movilidad o Hidrología se quedan ahí: no se repiten en las secciones generales ni locales
-    foco = [t for amb in ("movilidad", "hidrologia") for t in sorted((t for t in temas if t["foco"] and t["ambito"] == amb), key=lambda t: (-t["pop"], -t["score"]))[: CUPO[amb]]]
+    foco = [t for amb in ("movilidad", "hidrologia") for t in sorted((t for t in temas if t["foco"] and t["ambito"] == amb), key=lambda t: (-t["salado"], -t["pop"], -t["score"]))[: CUPO[amb]]]
     usadas = {n["url"] for t in foco for n in t["notas"]}
     for t in sorted(temas, key=lambda t: t["ambito"] in TEMAS):  # después las generales y locales, y al final las temáticas
         if any(t is f for f in foco):
@@ -848,7 +887,7 @@ def main():
     temas = [t for t in temas if t["notas"]]
     elegidos = []
     for amb in AMBITOS:
-        propios = sorted((t for t in temas if t["ambito"] == amb), key=lambda t: (not t["foco"], -t["pop"], -t["score"]))
+        propios = sorted((t for t in temas if t["ambito"] == amb), key=lambda t: (-t["salado"], not t["foco"], -t["pop"], -t["score"]))
         elegidos += propios[: CUPO[amb]]
     log(f"temas: {len(temas)} agrupados, {len(elegidos)} elegidos; con 2+ medios: {sum(t['pop'] > 1 for t in elegidos)}")
 
@@ -889,7 +928,7 @@ def main():
         principal = notas[0]
         noticias.append({"titulo": t["titulo"], "resumen": t["bajada"], "parrafos": t["parrafos"], "contraste": t["contraste"],
                          "url": principal["url"], "categoria": t["categoria"], "ambito": t["ambito"], "medio": ", ".join(t["medios"]),
-                         "pop": t["pop"], "fecha": max(n["fecha"] for n in notas).isoformat(), "fuentes": [{"medio": n["fuente"], "url": n["url"]} for n in notas]})
+                         "pop": t["pop"], "prioridad": t.get("salado", 0), "fecha": max(n["fecha"] for n in notas).isoformat(), "fuentes": [{"medio": n["fuente"], "url": n["url"]} for n in notas]})
     noticias = fusionar_24h(noticias, unificar=not a.sin_nemotron)
     textos = {}
     for t in elegidos:
