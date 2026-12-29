@@ -10,7 +10,7 @@ SECCIONES = [
     ("nacional", "Nacional y CABA", "La Nación, Infobae y notas nacionales de otros medios", "--c-nac"),
     ("caminos_rurales", "Caminos rurales", "Red vial rural, caminos de tierra y consorcios camineros", "--c-cam"),
     ("ingenieria", "Ingeniería", "Obras, infraestructura, hidráulica y técnica", "--c-ing"),
-    ("movilidad", "Transporte y movilidad", "Transporte público, colectivos, tránsito y movilidad", "--c-mov"),
+    ("movilidad", "Transporte y movilidad", "Transporte colectivo de pasajeros: colectivos, trenes y subtes", "--c-mov"),
 ]
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]

@@ -40,6 +40,7 @@ FUENTES = [
     ("cronista", "El Cronista", ["https://www.cronista.com/files/rss/economia-politica.xml"], "nacional"),
     ("eldia", "El Día", ["https://www.eldia.com/.rss"], "nacional"),
     ("infocampo", "Infocampo", ["https://www.infocampo.com.ar/feed/"], "nacional"),
+    ("enelsubte", "enelSubte", ["https://www.enelsubte.com/feed/"], "nacional"),
     ("lanacion_eco", "La Nación", ["https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/economia/?outputType=xml"], "nacional"),
     ("infobae_eco", "Infobae", ["https://www.infobae.com/arc/outboundfeeds/rss/category/economia/"], "nacional"),
 ]
@@ -47,12 +48,17 @@ FUENTES = [
 TEMAS = {
     "caminos_rurales": re.compile(r"camino[s]? rural|red vial rural|caminos? de tierra|consorcio[s]? caminero|vialidad rural|calles de tierra|caminos? vecinal", re.I),
     "ingenieria": re.compile(r"ingenier|obra p[uú]blica|hidr[aá]ulic|infraestructura|puente|autopista|ruta nacional|ruta provincial|vialidad (nacional|provincial)|obras? viales?|licitaci[oó]n|dique|acueducto|cloaca|represa|viaducto", re.I),
-    "movilidad": re.compile(r"transporte p[uú]blico|colectivo|movilidad|tr[aá]nsito|tren|subte|sube|boleto|ferrocarril|bondi|bici|ciclov[ií]a|aeroparque|aeroline|aviaci[oó]n", re.I),
+    "movilidad": re.compile(r"transporte (p[uú]blico|colectivo|urbano|interurbano|automotor|de pasajeros)|(?<!convenio )(?<!convenios )(?<!inconsciente )\bcolectivos?\b(?! de trabajo)|colectiver|\bbondis?\b|\bmicros\b|"
+                            r"\b(?-i:UTA|AMBA|SUBE)\b|boleto|\btren(es)?\b|\bsubtes?\b|ferrocarril|ferroviari|metrob[uú]s", re.I),
 }
+# Movilidad va enfocada en el transporte colectivo de pasajeros: esas notas entran primero; trenes y subtes completan
+COLECTIVO = re.compile(r"transporte (p[uú]blico|colectivo|urbano|interurbano|automotor|de pasajeros)|(?<!convenio )(?<!convenios )(?<!inconsciente )\bcolectivos?\b(?! de trabajo)|colectiver|\bbondis?\b|"
+                       r"\b(?-i:UTA)\b|boleto (de|del|estudiantil|urbano|plano|gratuito|integrado)|metrob[uú]s", re.I)
 LOCAL = {"olavarria": re.compile(r"olavarr", re.I), "mar_del_plata": re.compile(r"mar del plata|marplatens|pueyrredon|bat[aá]n|aldosivi", re.I)}
 TEMA_DESC = {"olavarria": "Olavarría y su zona", "mar_del_plata": "Mar del Plata y General Pueyrredon", "caminos_rurales": "caminos rurales y red vial rural", "ingenieria": "ingeniería, obras e infraestructura",
-             "movilidad": "transporte público, colectivos y movilidad urbana"}
-CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 10, "ingenieria": 8, "movilidad": 8}
+             "movilidad": "transporte colectivo de pasajeros: colectivos urbanos e interurbanos (servicio, líneas y recorridos, frecuencias, tarifas y boleto, subsidios, licitaciones, empresas, paros y conflictos, flota) y, "
+                          "en segundo lugar, trenes y subtes como transporte público. No van choques, robos ni otros policiales, tránsito de autos, bicicletas, taxis, aplicaciones, camiones ni aviones"}
+CUPO = {"olavarria": 12, "mar_del_plata": 12, "nacional": 14, "caminos_rurales": 10, "ingenieria": 8, "movilidad": 10}
 AMBITOS = tuple(CUPO)
 CATEGORIAS = ("politica", "economia", "sociedad", "policiales", "deportes", "espectaculos", "otra")
 EXTERIOR = re.compile(r"/(el-mundo|mundo|internacional|international|usa|estados-unidos|europa|america|america-latina|asia|africa|oceania|"
@@ -130,8 +136,21 @@ def es_caminos_rurales(texto):
     return bool(CAMINOS.search(texto) or (CAMINOS_DEBIL.search(texto) and RURAL.search(texto)))
 
 
-def caminos_gba(ahora, perfil):
-    """Notas sobre caminos rurales de los medios web del Mapa de Medios Bonaerenses (feeds listados en medios_gba.json)."""
+def es_colectivo(n):
+    return bool(COLECTIVO.search(n["titulo"] + " " + n["desc"]))
+
+
+def tema_gba(texto, horas):
+    """Sección temática que le toca a una nota de los medios bonaerenses, según su contenido y antigüedad."""
+    if es_caminos_rurales(texto) and horas <= VENTANA_CAMINOS_H:
+        return "caminos_rurales"
+    if COLECTIVO.search(texto) and horas <= VENTANA_H and not NO_TEMA.search(texto):
+        return "movilidad"
+    return None
+
+
+def notas_gba(ahora, perfil):
+    """Notas sobre caminos rurales y transporte colectivo de los medios web del Mapa de Medios Bonaerenses (feeds listados en medios_gba.json)."""
     try:
         medios = json.load(open(os.path.join(BASE, "medios_gba.json"), encoding="utf-8"))
     except Exception:
@@ -141,19 +160,19 @@ def caminos_gba(ahora, perfil):
         out = []
         for n in leer_feed([m["feed"]], "caminos_rurales", timeout=12):
             t = n["titulo"] + " " + n["desc"]
-            if not n["titulo"] or not es_caminos_rurales(t) or EXTERIOR.search(n["url"]):
-                continue
-            if (ahora - n["fecha"]).total_seconds() > VENTANA_CAMINOS_H * 3600:
+            horas = (ahora - n["fecha"]).total_seconds() / 3600
+            n["tema"] = tema_gba(t, horas)
+            if not n["titulo"] or not n["tema"] or EXTERIOR.search(n["url"]):
                 continue
             n["fuente"] = m["nombre"]
-            n["puntaje"] = max(0, 1 - (ahora - n["fecha"]).total_seconds() / 3600 / VENTANA_CAMINOS_H) + sum(
+            n["puntaje"] = max(0, 1 - horas / (VENTANA_CAMINOS_H if n["tema"] == "caminos_rurales" else VENTANA_H)) + sum(
                 w for k, w in perfil.get("palabras", {}).items() if k.lower() in t.lower())
             out.append(n)
         return out
 
     with ThreadPoolExecutor(24) as ex:
         res = [n for lote in ex.map(uno, medios) for n in lote]
-    log(f"caminos rurales: {len(res)} notas de {len(medios)} medios bonaerenses")
+    log(f"medios bonaerenses ({len(medios)}):", dict(collections.Counter(n["tema"] for n in res)))
     return res
 
 
@@ -185,13 +204,16 @@ def recolectar():
         buckets[amb] = [n for n in pool if n["local"] == amb][:40]
         estado["Local " + amb] = len(buckets[amb])
     for amb, rx in TEMAS.items():
-        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"]) and not NO_TEMA.search(n["titulo"] + " " + n["desc"])), key=lambda n: -n["puntaje"])[:30]
+        cand = sorted((n for n in pool if rx.search(n["titulo"] + " " + n["desc"]) and not NO_TEMA.search(n["titulo"] + " " + n["desc"])), key=lambda n: (not (amb == "movilidad" and es_colectivo(n)), -n["puntaje"]))[:30]
         buckets[amb] = cand
         estado["Tema " + amb] = len(cand)
-    extra = caminos_gba(ahora, perfil)
-    vistos_c = {n["url"] for n in buckets["caminos_rurales"]}
-    buckets["caminos_rurales"] = sorted(buckets["caminos_rurales"] + [n for n in extra if n["url"] not in vistos_c], key=lambda n: -n["puntaje"])[:40]
-    estado["Tema caminos_rurales (con medios GBA)"] = len(buckets["caminos_rurales"])
+    extra = notas_gba(ahora, perfil)
+    for amb in ("caminos_rurales", "movilidad"):
+        vistos_t = {n["url"] for n in buckets[amb]}
+        suma = [n for n in extra if n["tema"] == amb and n["url"] not in vistos_t]
+        foco = (lambda n: amb == "movilidad" and es_colectivo(n))
+        buckets[amb] = sorted(buckets[amb] + suma, key=lambda n: (not foco(n), -n["puntaje"]))[:40]
+        estado[f"Tema {amb} (con medios GBA)"] = len(buckets[amb])
     log("recolectadas:", estado)
     global ESTADO
     ESTADO = estado
@@ -438,7 +460,7 @@ CRITERIOS = {
     "mar_del_plata": "ocurre en Mar del Plata o el partido de General Pueyrredon, o es de interés directo para sus vecinos (NO La Plata, Lobería, Necochea ni otras ciudades)",
     "caminos_rurales": "trata del estado, las obras, el mantenimiento, el financiamiento (incluida la tasa vial), los reclamos o las herramientas para reportar problemas de caminos rurales o de la red vial rural",
     "ingenieria": "trata de obras de infraestructura, ingeniería civil, hidráulica o vial, o proyectos técnicos de construcción (NO obituarios, educación general ni política)",
-    "movilidad": "trata de transporte público, trenes, colectivos, tránsito o movilidad urbana",
+    "movilidad": "trata del transporte público de pasajeros (colectivos, trenes o subtes): servicio, recorridos, tarifas, subsidios, licitaciones, empresas, paros, flota u obras (NO choques ni policiales, tránsito de autos, bicicletas, taxis, camiones ni aviones)",
 }
 
 
@@ -458,6 +480,10 @@ def validar_secciones(temas):
     quitar = {i for i, ok in veredicto.items() if not ok}
     if quitar:
         log(f"Validación: {len(quitar)} notas fuera de su sección: " + "; ".join(temas[i]["titulo"][:45] for i in sorted(quitar)))
+    for i in list(quitar):  # una nota de colectivos que no va en Movilidad (p. ej. un choque) vuelve a su sección general o local
+        if temas[i].get("foco"):
+            temas[i]["ambito"] = temas[i]["notas"][0].get("local") or "nacional"
+            quitar.discard(i)
     return [t for i, t in enumerate(temas) if i not in quitar]
 
 
@@ -708,8 +734,16 @@ def main():
         t["medios"] = sorted({n["fuente"] for n in t["notas"]})
         t["pop"] = len(t["medios"])
         t["score"] = max(n["puntaje"] for n in t["notas"]) + perfil.get("categorias", {}).get(t["categoria"], 0) + perfil.get("ambitos", {}).get(t["ambito"], 0)
-    usadas = set()
-    for t in sorted(temas, key=lambda t: t["ambito"] in TEMAS):  # primero las generales y locales
+    for t in temas:
+        t["foco"] = t["ambito"] == "movilidad" and any(es_colectivo(n) for n in t["notas"])
+    # las de transporte colectivo que entran en Movilidad se quedan ahí: no se repiten en las secciones generales ni locales
+    foco = sorted((t for t in temas if t["foco"]), key=lambda t: (-t["pop"], -t["score"]))[: CUPO["movilidad"]]
+    usadas = {n["url"] for t in foco for n in t["notas"]}
+    for t in sorted(temas, key=lambda t: t["ambito"] in TEMAS):  # después las generales y locales, y al final las temáticas
+        if any(t is f for f in foco):
+            continue
+        if t["ambito"] not in TEMAS:
+            t["notas"] = [n for n in t["notas"] if n["url"] not in usadas]
         if t["ambito"] in TEMAS:
             t["notas"] = [n for n in t["notas"] if n["url"] not in usadas]
         elif t["pop"] >= 1:
@@ -717,7 +751,7 @@ def main():
     temas = [t for t in temas if t["notas"]]
     elegidos = []
     for amb in AMBITOS:
-        propios = sorted((t for t in temas if t["ambito"] == amb), key=lambda t: (-t["pop"], -t["score"]))
+        propios = sorted((t for t in temas if t["ambito"] == amb), key=lambda t: (not t["foco"], -t["pop"], -t["score"]))
         elegidos += propios[: CUPO[amb]]
     log(f"temas: {len(temas)} agrupados, {len(elegidos)} elegidos; con 2+ medios: {sum(t['pop'] > 1 for t in elegidos)}")
 
